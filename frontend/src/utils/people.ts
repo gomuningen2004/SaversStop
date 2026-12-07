@@ -36,7 +36,7 @@ export const calculateInteractionBalance = (
 };
 
 export const calculatePersonBalance = (
-  personId: number,
+  personId: string,
   interactions: DebtInteraction[],
 ): number => {
   const personInteractions = interactions.filter(

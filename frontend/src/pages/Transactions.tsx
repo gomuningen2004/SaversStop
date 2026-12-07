@@ -1,7 +1,10 @@
+import { Plus } from 'lucide-react';
+
 import AddTransactionModal from '../components/transactions/AddTransactionModal';
 import DateGroups from '../components/transactions/DateGroups';
 import DateRangeFilter from '../components/transactions/DateRangeFilter';
 import Pagination from '../components/transactions/Pagination';
+import PageHeader, { PageHeaderAction } from '../components/PageHeader';
 import {
   TransactionRow,
   TransferRow,
@@ -67,26 +70,15 @@ function Transactions() {
 
   return (
     <main className={pageClass}>
-      {/* HEADER */}
-      <div className="mb-5 flex items-start justify-between gap-3 sm:mb-8 sm:items-center">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">
-            Transactions
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            View your income, expenses and transfers.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="shrink-0 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-700 sm:px-4 sm:py-2.5"
-        >
-          <span className="sm:hidden">+ Add</span>
-          <span className="hidden sm:inline">+ Add Transaction</span>
-        </button>
-      </div>
+      <PageHeader
+        title="Transactions"
+        description="View your income, expenses and transfers."
+        actions={
+          <PageHeaderAction icon={<Plus size={17} />} onClick={openAddModal}>
+            Add Transaction
+          </PageHeaderAction>
+        }
+      />
 
       <DateRangeFilter
         value={dateFilter}

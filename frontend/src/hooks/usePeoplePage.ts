@@ -30,6 +30,8 @@ type RawDebtInteraction = {
   id: string;
   person_id: string;
   interaction_date: string;
+  created_at?: string;
+  updated_at?: string;
   amount: number | string;
   type: 'owed_to_me' | 'payment_received' | 'i_owe' | 'payment_sent';
   reason?: string | null;
@@ -75,6 +77,8 @@ const normalizeInteraction = (
   id: interaction.id,
   personId: interaction.person_id,
   interactionDate: interaction.interaction_date,
+  createdAt: interaction.created_at,
+  updatedAt: interaction.updated_at,
   amount: Number(interaction.amount),
   type: interaction.type,
   reason: interaction.reason ?? '',
@@ -565,8 +569,8 @@ export default function usePeoplePage() {
       .filter((interaction) => interaction.personId === selectedPerson.id)
       .sort(
         (a, b) =>
-          new Date(b.interactionDate).getTime() -
-          new Date(a.interactionDate).getTime(),
+          new Date(b.updatedAt ?? b.createdAt ?? b.interactionDate).getTime() -
+          new Date(a.updatedAt ?? a.createdAt ?? a.interactionDate).getTime(),
       );
   }, [interactions, selectedPerson]);
 

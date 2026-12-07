@@ -1,6 +1,7 @@
 import AnalyticsSummary from '../components/analytics/AnalyticsSummary';
 import CategorySpendingChart from '../components/analytics/CategorySpendingChart';
 import MonthlyIncomeExpenses from '../components/analytics/MonthlyIncomeExpenses';
+import PageHeader from '../components/PageHeader';
 import { useAnalyticsData } from '../hooks/useAnalyticsData';
 
 function Analytics() {
@@ -26,15 +27,10 @@ function Analytics() {
   return (
     <main className="px-6 py-8 pb-24">
       <div className="mx-auto max-w-6xl">
-        {/* HEADER */}
-
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-slate-900">Analytics</h1>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Understand where your money is going.
-          </p>
-        </div>
+        <PageHeader
+          title="Analytics"
+          description="Understand where your money is going."
+        />
 
         {/* SUMMARY */}
 

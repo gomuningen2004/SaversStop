@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 
 import type { Account } from '../../types';
+import PageHeader from '../PageHeader';
 
 type AccountBalancesProps = {
   accounts: Account[];
@@ -57,23 +58,17 @@ function AccountBalances({ accounts, totalFunds }: AccountBalancesProps) {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase text-emerald-700">
-            Account overview
+      <PageHeader
+        eyebrow="Account overview"
+        title="Your money"
+        description="Balances across your active accounts."
+        actions={
+          <p className="text-sm font-medium text-slate-500">
+            {accounts.length}{' '}
+            {accounts.length === 1 ? 'active account' : 'active accounts'}
           </p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900 sm:text-3xl">
-            Your money
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Balances across your active accounts.
-          </p>
-        </div>
-        <p className="text-sm font-medium text-slate-500">
-          {accounts.length}{' '}
-          {accounts.length === 1 ? 'active account' : 'active accounts'}
-        </p>
-      </header>
+        }
+      />
 
       <section className="grid overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:grid-cols-3 sm:divide-x sm:divide-slate-200">
         <div

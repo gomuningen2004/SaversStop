@@ -15,6 +15,7 @@ import {
 
 import GoalAddForm from '../components/goals/GoalAddForm';
 import GoalContributionModal from '../components/goals/GoalContributionModal';
+import PageHeader, { PageHeaderAction } from '../components/PageHeader';
 
 import useGoalsPage from '../hooks/useGoalsPage';
 
@@ -99,35 +100,20 @@ function Goals() {
   return (
     <main className={pageClass}>
       <div className="mx-auto max-w-7xl">
-        {/* -------------------------------------------------- */}
-        {/* HEADER */}
-        {/* -------------------------------------------------- */}
-
-        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase text-emerald-700">
-              Savings plan
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold text-slate-900 sm:text-3xl">
-              Goals
-            </h1>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Plan what you're saving for and track whether you're on schedule.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={showAddGoal ? closeAddGoal : openAddGoal}
-            disabled={accounts.length === 0}
-            className="inline-flex w-fit items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {showAddGoal ? <X size={17} /> : <Plus size={17} />}
-
-            {showAddGoal ? 'Cancel' : 'Add Goal'}
-          </button>
-        </div>
+        <PageHeader
+          eyebrow="Savings plan"
+          title="Goals"
+          description="Plan what you're saving for and track whether you're on schedule."
+          actions={
+            <PageHeaderAction
+              icon={showAddGoal ? <X size={17} /> : <Plus size={17} />}
+              onClick={showAddGoal ? closeAddGoal : openAddGoal}
+              disabled={accounts.length === 0}
+            >
+              {showAddGoal ? 'Cancel' : 'Add Goal'}
+            </PageHeaderAction>
+          }
+        />
 
         {/* -------------------------------------------------- */}
         {/* ERROR */}

@@ -4,6 +4,7 @@ import BudgetMonthSelector from '../components/budgets/BudgetMonthSelector';
 import BudgetSummary from '../components/budgets/BudgetSummary';
 import BudgetAlerts from '../components/budgets/BudgetAlerts';
 import BudgetModal from '../components/budgets/BudgetModal';
+import PageHeader, { PageHeaderAction } from '../components/PageHeader';
 import { useBudgetsPage } from '../hooks/useBudgetsPage';
 
 function Budgets() {
@@ -41,35 +42,24 @@ function Budgets() {
   return (
     <main className="min-h-[calc(100vh-64px)] px-6 py-8 pb-24">
       <div className="mx-auto max-w-6xl">
-        {/* Header */}
-
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">Budgets</h1>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Decide how much you can spend before the month begins.
-            </p>
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              onClick={navigateToManageCategories}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Settings size={17} />
-              Manage Categories
-            </button>
-
-            <button
-              onClick={openAddModal}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
-            >
-              <Plus size={17} />
-              Add Budget
-            </button>
-          </div>
-        </div>
+        <PageHeader
+          title="Budgets"
+          description="Decide how much you can spend before the month begins."
+          actions={
+            <>
+              <PageHeaderAction
+                variant="secondary"
+                icon={<Settings size={17} />}
+                onClick={navigateToManageCategories}
+              >
+                Manage Categories
+              </PageHeaderAction>
+              <PageHeaderAction icon={<Plus size={17} />} onClick={openAddModal}>
+                Add Budget
+              </PageHeaderAction>
+            </>
+          }
+        />
 
         {/* Month selector */}
 

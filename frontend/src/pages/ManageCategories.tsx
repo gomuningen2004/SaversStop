@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import ManageCategoryList from '../components/categories/ManageCategoryList';
 import ManageCategoryModal from '../components/categories/ManageCategoryModal';
+import PageHeader, { PageHeaderAction } from '../components/PageHeader';
 import { useManageCategoriesPage } from '../hooks/useManageCategoriesPage';
 
 const pageClass =
@@ -56,43 +57,29 @@ function ManageCategories() {
   return (
     <>
       <main className={pageClass}>
-        {/* ==================================================
-            PAGE HEADER
-        ================================================== */}
-
-        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="mb-2">
-              <Link
-                to="/categories"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900"
-              >
-                <ArrowLeft size={16} />
-                Categories
-              </Link>
-            </div>
-
-            <p className="text-xs font-semibold uppercase text-emerald-700">
-              Category management
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold text-slate-900 sm:text-3xl">
-              Manage Categories
-            </h1>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Add, edit, or remove your categories.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={openAddCategoryModal}
-            className="inline-flex w-fit items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+        <div className="mb-3">
+          <Link
+            to="/categories"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900"
           >
-            <Plus size={17} />
-            Add Category
-          </button>
+            <ArrowLeft size={16} />
+            Categories
+          </Link>
         </div>
+
+        <PageHeader
+          eyebrow="Category management"
+          title="Manage Categories"
+          description="Add, edit, or remove your categories."
+          actions={
+            <PageHeaderAction
+              icon={<Plus size={17} />}
+              onClick={openAddCategoryModal}
+            >
+              Add Category
+            </PageHeaderAction>
+          }
+        />
 
         {/* ==================================================
             CATEGORY CARDS

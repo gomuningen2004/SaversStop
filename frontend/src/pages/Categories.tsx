@@ -1,8 +1,8 @@
-import { Link as RouterLink } from 'react-router-dom';
 import { Settings2 } from 'lucide-react';
 
 import CategoryFilters from '../components/categories/CategoryFilters';
 import CategorySpendingBreakdown from '../components/categories/CategorySpendingBreakdown';
+import PageHeader, { PageHeaderAction } from '../components/PageHeader';
 import { useCategoriesPage } from '../hooks/useCategoriesPage';
 
 const pageClass =
@@ -49,26 +49,20 @@ function Categories() {
 
   return (
     <main className={pageClass}>
-      <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase text-emerald-700">
-            Money flows
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900 sm:text-3xl">
-            Categories
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            See income and expenses by category and account.
-          </p>
-        </div>
-        <RouterLink
-          to="/categories/manage"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
-        >
-          <Settings2 size={16} aria-hidden="true" />
-          Manage Categories
-        </RouterLink>
-      </div>
+      <PageHeader
+        eyebrow="Money flows"
+        title="Categories"
+        description="See income and expenses by category and account."
+        actions={
+          <PageHeaderAction
+            to="/categories/manage"
+            variant="secondary"
+            icon={<Settings2 size={16} aria-hidden="true" />}
+          >
+            Manage Categories
+          </PageHeaderAction>
+        }
+      />
 
       <CategoryFilters
         period={period}

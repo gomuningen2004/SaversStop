@@ -10,6 +10,7 @@ import PeopleCard from '../components/people/PeopleCard';
 import AddPersonModal from '../components/people/AddPersonModal';
 import DebtPaymentModal from '../components/people/DebtPaymentModal';
 import PeopleHistoryModal from '../components/people/PeopleHistoryModal';
+import PageHeader, { PageHeaderAction } from '../components/PageHeader';
 
 import usePeoplePage from '../hooks/usePeoplePage';
 
@@ -68,29 +69,20 @@ function People() {
   return (
     <main className={pageClass}>
       <div className="mx-auto max-w-7xl">
-        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase text-emerald-700">
-              People &amp; IOUs
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold text-slate-900 sm:text-3xl">
-              People
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Keep track of money you owe and money others owe you.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={openPersonModal}
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <UserPlus size={17} aria-hidden="true" />
-            Add Person
-          </button>
-        </div>
+        <PageHeader
+          eyebrow="People & IOUs"
+          title="People"
+          description="Keep track of money you owe and money others owe you."
+          actions={
+            <PageHeaderAction
+              icon={<UserPlus size={17} aria-hidden="true" />}
+              onClick={openPersonModal}
+              disabled={saving}
+            >
+              Add Person
+            </PageHeaderAction>
+          }
+        />
 
         <section className="mb-8 grid gap-3 md:grid-cols-[1.15fr_1fr_1fr]">
           <div className="rounded-xl bg-[#173b35] p-5 text-white shadow-sm">

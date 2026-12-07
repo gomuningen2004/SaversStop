@@ -23,7 +23,7 @@ function PeopleHistoryModal({
 }: PeopleHistoryModalProps) {
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/40 px-4">
-      <div className="max-h-[80vh] w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl">
+      <div className="max-h-[min(80vh,80dvh)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl bg-white shadow-xl">
         <div className="border-b border-slate-100 p-6">
           <div className="flex items-center justify-between">
             <div>
@@ -57,7 +57,7 @@ function PeopleHistoryModal({
           </div>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto p-6">
+        <div className="p-6">
           {interactions.length === 0 ? (
             <div className="py-10 text-center">
               <Clock size={32} className="mx-auto text-slate-300" />
@@ -109,7 +109,11 @@ function PeopleHistoryModal({
                           {interaction.reason || 'No reason provided'}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
-                          {formatDate(interaction.interactionDate)}
+                          {formatDate(
+                            interaction.updatedAt ??
+                              interaction.createdAt ??
+                              interaction.interactionDate,
+                          )}
                         </p>
                       </div>
                     </div>

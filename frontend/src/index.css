@@ -8,6 +8,14 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
+  --page-title-color: #0f172a;
+  --page-description-color: #64748b;
+  --page-action-bg: #0f172a;
+  --page-action-hover: #334155;
+  --page-action-fg: #ffffff;
+  --page-secondary-action-fg: #334155;
+  --page-secondary-action-border: #cbd5e1;
+  --page-secondary-action-hover: #f8fafc;
 }
 
 html,
@@ -32,6 +40,14 @@ select {
 
 html[data-theme='dark'] {
   color-scheme: dark;
+  --page-title-color: #f1f5f9;
+  --page-description-color: #94a3b8;
+  --page-action-bg: #e2e8f0;
+  --page-action-hover: #cbd5e1;
+  --page-action-fg: #0f172a;
+  --page-secondary-action-fg: #e2e8f0;
+  --page-secondary-action-border: #475569;
+  --page-secondary-action-hover: #1e293b;
 }
 
 html[data-theme='dark'] body,

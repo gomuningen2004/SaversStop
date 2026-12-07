@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import AccountModal from '../components/accounts/AccountModal';
 import AccountSection from '../components/accounts/AccountSection';
 import NetWorthSummary from '../components/accounts/NetWorthSummary';
+import PageHeader, { PageHeaderAction } from '../components/PageHeader';
 
 import { useAccountsPage } from '../hooks/useAccountsPage';
 
@@ -51,31 +52,19 @@ function Accounts() {
   return (
     <main className={pageClass}>
       <div>
-        {/* HEADER */}
-
-        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase text-emerald-700">
-              Account management
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold text-slate-900 sm:text-3xl">
-              Accounts
-            </h1>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Manage where your money is and what you owe.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={openAddAccountModal}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
-          >
-            <Plus size={18} />
-            Add Account
-          </button>
-        </div>
+        <PageHeader
+          eyebrow="Account management"
+          title="Accounts"
+          description="Manage where your money is and what you owe."
+          actions={
+            <PageHeaderAction
+              icon={<Plus size={18} />}
+              onClick={openAddAccountModal}
+            >
+              Add Account
+            </PageHeaderAction>
+          }
+        />
 
         {/* ERROR */}
 

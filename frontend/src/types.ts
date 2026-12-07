@@ -142,6 +142,8 @@ export type DebtInteraction = {
   id: string;
   personId: string;
   interactionDate: string;
+  createdAt?: string;
+  updatedAt?: string;
   amount: number;
   type: 'owed_to_me' | 'payment_received' | 'i_owe' | 'payment_sent';
   reason: string;
