@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type { CategorySpending } from '../components/analytics/CategorySpendingChart';
 import type { MonthlyData } from '../components/analytics/MonthlyIncomeExpenses';
 import type { Category, CategoriesResponse, Transaction } from '../types';
@@ -66,8 +66,8 @@ export function useAnalyticsData() {
     const loadData = async () => {
       try {
         const [transactionsResponse, categoriesResponse] = await Promise.all([
-          fetch(`${API_URL}/api/transactions`),
-          fetch(`${API_URL}/api/categories`),
+          apiFetch(`${API_URL}/api/transactions`),
+          apiFetch(`${API_URL}/api/categories`),
         ]);
 
         if (!transactionsResponse.ok) {

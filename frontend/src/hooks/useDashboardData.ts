@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type {
   Account,
   Category,
@@ -72,7 +72,7 @@ export function useDashboardData() {
           '/api/debt-interactions',
         ];
         const responses = await Promise.all(
-          paths.map((path) => fetch(`${API_URL}${path}`)),
+          paths.map((path) => apiFetch(`${API_URL}${path}`)),
         );
         const failedResponse = responses.find((response) => !response.ok);
         if (failedResponse) {

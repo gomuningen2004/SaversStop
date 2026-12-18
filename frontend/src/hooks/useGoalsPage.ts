@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type { Account, Goal } from '../types';
 
 import {
@@ -239,8 +239,8 @@ export default function useGoalsPage() {
         setError('');
 
         const [goalsResponse, accountsResponse] = await Promise.all([
-          fetch(`${API_URL}/api/goals`),
-          fetch(`${API_URL}/api/accounts`),
+          apiFetch(`${API_URL}/api/goals`),
+          apiFetch(`${API_URL}/api/accounts`),
         ]);
 
         if (!goalsResponse.ok) {
@@ -436,7 +436,7 @@ export default function useGoalsPage() {
     try {
       setAddingGoal(true);
 
-      const response = await fetch(`${API_URL}/api/goals`, {
+      const response = await apiFetch(`${API_URL}/api/goals`, {
         method: 'POST',
 
         headers: {
@@ -588,7 +588,7 @@ export default function useGoalsPage() {
     try {
       setSavingGoal(true);
 
-      const response = await fetch(`${API_URL}/api/goals/${goal.id}`, {
+      const response = await apiFetch(`${API_URL}/api/goals/${goal.id}`, {
         method: 'PATCH',
 
         headers: {
@@ -661,7 +661,7 @@ export default function useGoalsPage() {
       setError('');
       setDeletingGoalId(goal.id);
 
-      const response = await fetch(`${API_URL}/api/goals/${goal.id}`, {
+      const response = await apiFetch(`${API_URL}/api/goals/${goal.id}`, {
         method: 'DELETE',
       });
 
@@ -738,7 +738,7 @@ export default function useGoalsPage() {
       setContributionSaving(true);
       setError('');
 
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/api/goals/${contributionGoal.id}/contribute`,
         {
           method: 'POST',

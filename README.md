@@ -84,6 +84,18 @@ SUPABASE_KEY=your-supabase-key
 
 The backend loads these values from the environment when it initializes the Supabase client. Keep credentials private and do not commit the `.env` file.
 
+### Single-user API sign-in
+
+The API uses one configured username and password; it has no public sign-up, and existing Supabase records remain unchanged. Generate a password hash and token secret by running this from `backend/`:
+
+```powershell
+python scripts\generate_auth_secrets.py
+```
+
+Add the printed `APP_USERNAME`, `APP_PASSWORD_HASH`, and `APP_TOKEN_SECRET` values to local `backend/.env` and to the Render backend's environment variables. Do not commit these values. The React and future Flutter clients sign in through `POST /api/auth/login`; protected API routes require the returned bearer token.
+
+Before using the Recurring page, run [`backend/database/recurring_transactions.sql`](./backend/database/recurring_transactions.sql) in the Supabase SQL Editor. The backend's Supabase key must have service-role permissions for the recurring transaction table and recording function.
+
 ## Run locally
 
 Start the backend in one terminal:

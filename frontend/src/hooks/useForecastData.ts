@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type { ForecastMonth } from '../components/forecast/types';
 
 type ForecastResponse = {
@@ -51,7 +51,7 @@ export function useForecastData() {
         setLoading(true);
         setError(null);
 
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_URL}/api/forecast?months=3&history_months=6`,
         );
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type {
   Account,
   AccountsResponse,
@@ -23,7 +23,7 @@ type RawTransaction = {
 type RawCategory = { id: string; name: string; active: boolean };
 
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`);
+  const response = await apiFetch(`${API_URL}${path}`);
 
   if (!response.ok) {
     throw new Error(`Request failed: ${path}`);

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
-import { API_URL } from '../../api';
+import { API_URL, apiFetch } from '../../api';
 import type { Account, Category } from '../../types';
 
 type FormMode = 'transaction' | 'self-transfer';
@@ -90,7 +90,7 @@ async function getApiError(response: Response, fallback: string) {
 }
 
 async function postJson(path: string, body: unknown, fallbackError: string) {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await apiFetch(`${API_URL}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -178,8 +178,8 @@ function AddTransactionModal({
 
       try {
         const [accountsResponse, categoriesResponse] = await Promise.all([
-          fetch(`${API_URL}/api/accounts`),
-          fetch(`${API_URL}/api/categories`),
+          apiFetch(`${API_URL}/api/accounts`),
+          apiFetch(`${API_URL}/api/categories`),
         ]);
 
         if (!accountsResponse.ok) {

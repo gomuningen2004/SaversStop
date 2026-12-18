@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type {
   Account,
   AccountType,
@@ -38,8 +38,8 @@ export function useAccounts(): UseAccountsResult {
       setError('');
 
       const [accountsResponse, accountTypesResponse] = await Promise.all([
-        fetch(`${API_URL}/api/accounts`),
-        fetch(`${API_URL}/api/account-types`),
+        apiFetch(`${API_URL}/api/accounts`),
+        apiFetch(`${API_URL}/api/account-types`),
       ]);
 
       if (!accountsResponse.ok) {
@@ -106,7 +106,7 @@ export function useAccounts(): UseAccountsResult {
     try {
       setError('');
 
-      const response = await fetch(`${API_URL}/api/accounts/${account.id}`, {
+      const response = await apiFetch(`${API_URL}/api/accounts/${account.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type {
   DebtType,
   ModalMode,
@@ -133,8 +133,8 @@ export default function usePeoplePage() {
         setLoading(true);
 
         const [peopleResponse, interactionsResponse] = await Promise.all([
-          fetch(`${API_URL}/api/people`),
-          fetch(`${API_URL}/api/debt-interactions`),
+          apiFetch(`${API_URL}/api/people`),
+          apiFetch(`${API_URL}/api/debt-interactions`),
         ]);
 
         if (!peopleResponse.ok) {
@@ -371,7 +371,7 @@ export default function usePeoplePage() {
     try {
       setSaving(true);
 
-      const response = await fetch(`${API_URL}/api/people`, {
+      const response = await apiFetch(`${API_URL}/api/people`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -435,7 +435,7 @@ export default function usePeoplePage() {
     try {
       setSaving(true);
 
-      const response = await fetch(`${API_URL}/api/debt-interactions`, {
+      const response = await apiFetch(`${API_URL}/api/debt-interactions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -504,7 +504,7 @@ export default function usePeoplePage() {
     try {
       setSaving(true);
 
-      const response = await fetch(`${API_URL}/api/debt-interactions`, {
+      const response = await apiFetch(`${API_URL}/api/debt-interactions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

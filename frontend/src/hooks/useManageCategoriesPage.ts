@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type { Category, Transaction } from '../types';
 import type { CategoryModalMode } from '../components/categories/ManageCategoryModal';
 
@@ -50,8 +50,8 @@ export function useManageCategoriesPage() {
     const loadData = async () => {
       try {
         const [categoriesResponse, transactionsResponse] = await Promise.all([
-          fetch(`${API_URL}/api/categories`),
-          fetch(`${API_URL}/api/transactions`),
+          apiFetch(`${API_URL}/api/categories`),
+          apiFetch(`${API_URL}/api/transactions`),
         ]);
         if (!categoriesResponse.ok || !transactionsResponse.ok) {
           throw new Error('Failed to load category data.');
@@ -129,7 +129,7 @@ export function useManageCategoriesPage() {
 
     try {
       if (modalMode === 'add') {
-        const response = await fetch(`${API_URL}/api/categories`, {
+        const response = await apiFetch(`${API_URL}/api/categories`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: trimmedName, active: true }),
@@ -159,7 +159,7 @@ export function useManageCategoriesPage() {
       }
 
       if (editingCategoryId !== null) {
-        const response = await fetch(
+        const response = await apiFetch(
           `${API_URL}/api/categories/${editingCategoryId}`,
           {
             method: 'PATCH',
@@ -222,7 +222,7 @@ export function useManageCategoriesPage() {
     if (!confirmed) return;
 
     try {
-      const response = await fetch(`${API_URL}/api/categories/${category.id}`, {
+      const response = await apiFetch(`${API_URL}/api/categories/${category.id}`, {
         method: 'DELETE',
       });
       if (!response.ok) {

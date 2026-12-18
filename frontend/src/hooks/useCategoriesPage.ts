@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type {
   Account,
   CategoriesResponse,
@@ -74,9 +74,9 @@ export function useCategoriesPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch(`${API_URL}/api/transactions`),
-      fetch(`${API_URL}/api/accounts`),
-      fetch(`${API_URL}/api/categories`),
+      apiFetch(`${API_URL}/api/transactions`),
+      apiFetch(`${API_URL}/api/accounts`),
+      apiFetch(`${API_URL}/api/categories`),
     ])
       .then(
         async ([

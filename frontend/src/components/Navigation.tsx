@@ -6,8 +6,7 @@ import {
   CalendarClock,
   ChevronUp,
   Home,
-  KeyRound,
-  LockKeyhole,
+  LogOut,
   Monitor,
   Moon,
   PiggyBank,
@@ -22,12 +21,10 @@ import {
 } from 'lucide-react';
 
 import { NavLink } from 'react-router-dom';
-import ChangeAppPinModal from './ChangeAppPinModal';
 
 type ThemePreference = 'system' | 'light' | 'dark';
 type NavigationProps = {
-  onLockNow: () => void;
-  onSavePin: (currentPin: string, newPin: string) => Promise<boolean>;
+  onSignOut: () => void;
 };
 
 const themeStorageKey = 'saversstop-theme';
@@ -139,9 +136,8 @@ const navItems = [
 const mobilePrimaryItems = navItems.slice(0, 3);
 const mobileMoreItems = navItems.slice(3);
 
-function Navigation({ onLockNow, onSavePin }: NavigationProps) {
+function Navigation({ onSignOut }: NavigationProps) {
   const [moreOpen, setMoreOpen] = useState(false);
-  const [pinModalOpen, setPinModalOpen] = useState(false);
   const [themePreference, setThemePreference] = useState<ThemePreference>(
     getInitialThemePreference,
   );
@@ -241,24 +237,14 @@ function Navigation({ onLockNow, onSavePin }: NavigationProps) {
               value={themePreference}
               onChange={setThemePreference}
             />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onLockNow}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
-              >
-                <LockKeyhole size={16} aria-hidden="true" />
-                Lock now
-              </button>
-              <button
-                type="button"
-                onClick={() => setPinModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
-              >
-                <KeyRound size={16} aria-hidden="true" />
-                Change PIN
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
+            >
+              <LogOut size={16} aria-hidden="true" />
+              Sign out
+            </button>
           </div>
         </div>
       )}
@@ -309,12 +295,6 @@ function Navigation({ onLockNow, onSavePin }: NavigationProps) {
         </div>
       </nav>
 
-      {pinModalOpen && (
-        <ChangeAppPinModal
-          onClose={() => setPinModalOpen(false)}
-          onSave={onSavePin}
-        />
-      )}
     </>
   );
 }

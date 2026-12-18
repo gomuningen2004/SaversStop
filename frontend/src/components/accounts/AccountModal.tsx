@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
-import { API_URL } from '../../api';
+import { API_URL, apiFetch } from '../../api';
 import type {
   Account,
   AccountClassification,
@@ -48,7 +48,7 @@ function AccountModal({
       setError('');
 
       try {
-        const response = await fetch(`${API_URL}/api/account-types`);
+        const response = await apiFetch(`${API_URL}/api/account-types`);
 
         if (!response.ok) {
           throw new Error('Failed to load account types.');
@@ -195,7 +195,7 @@ function AccountModal({
     setSubmitting(true);
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         account
           ? `${API_URL}/api/accounts/${account.id}`
           : `${API_URL}/api/accounts`,

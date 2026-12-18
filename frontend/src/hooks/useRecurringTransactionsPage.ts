@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { API_URL } from '../api';
+import { API_URL, apiFetch } from '../api';
 import type {
   Account,
   Category,
@@ -47,7 +47,7 @@ async function getApiError(response: Response, fallback: string) {
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, init);
+  const response = await apiFetch(`${API_URL}${path}`, init);
   if (!response.ok) {
     throw new Error(await getApiError(response, `Request failed: ${path}`));
   }
@@ -114,8 +114,6 @@ export function useRecurringTransactionsPage() {
   }, []);
 
   useEffect(() => {
-    // The effect starts a network request; load updates state when that request settles.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
