@@ -11,10 +11,16 @@ class AppShell extends StatefulWidget {
     super.key,
     required this.api,
     required this.onSignOut,
+    required this.themeMode,
+    required this.themePreferenceError,
+    required this.onThemeModeChanged,
   });
 
   final ApiClient api;
   final Future<void> Function() onSignOut;
+  final ThemeMode themeMode;
+  final String? themePreferenceError;
+  final Future<void> Function(ThemeMode) onThemeModeChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -24,26 +30,10 @@ class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
   MoreFeature? _selectedMoreFeature;
 
-  String get _title {
-    if (_selectedIndex == 3 && _selectedMoreFeature != null) {
-      return moreFeatureTitle(_selectedMoreFeature!);
-    }
-    return const [
-      'SaversStop',
-      'Accounts',
-      'Transactions',
-      'More'
-    ][_selectedIndex];
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _title,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
         leading: _selectedIndex == 3 && _selectedMoreFeature != null
             ? IconButton(
                 tooltip: 'Back to More',
@@ -70,7 +60,13 @@ class _AppShellState extends State<AppShell> {
                   onSelected: (feature) =>
                       setState(() => _selectedMoreFeature = feature),
                 )
-              : buildMoreFeatureScreen(_selectedMoreFeature!, widget.api),
+              : buildMoreFeatureScreen(
+                  _selectedMoreFeature!,
+                  widget.api,
+                  themeMode: widget.themeMode,
+                  themePreferenceError: widget.themePreferenceError,
+                  onThemeModeChanged: widget.onThemeModeChanged,
+                ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -120,6 +116,7 @@ class _MoreScreen extends StatelessWidget {
     (MoreFeature.categories, 'Categories', Icons.category_outlined),
     (MoreFeature.goals, 'Goals', Icons.track_changes),
     (MoreFeature.people, 'People and debts', Icons.people_outline),
+    (MoreFeature.settings, 'Settings', Icons.settings_outlined),
   ];
 
   @override

@@ -141,6 +141,10 @@ The frontend is available at [http://localhost:5173](http://localhost:5173) and 
 
 The Flutter app is in `flutter_app/` and does not replace or modify the React frontend. It includes username/password sign-in, a dashboard, account summaries, transaction and self-transfer lists with separate pagination and date filters, plus screens for recurring transactions, budgets, analytics, forecasts, categories, savings goals, and people/debts. Budgets are currently stored securely on the device and do not sync between devices; the other migrated sections use the backend API.
 
+### Download for Android
+
+[Download the SaversStop Android APK](./downloads/SaversStop-android.apk) (about 50 MB). This universal APK supports 32-bit ARM, 64-bit ARM, and x64 Android devices. Download it on your Android device, open the APK, and allow your browser or file manager to install unknown apps if prompted. The APK is signed with a development key for direct installation; it is not a Play Store release. iPhone and iPad require an iOS build distributed through Apple-compatible signing and installation.
+
 The Flutter app uses the deployed Render API (`https://saversstop.onrender.com`) by default, so it can connect without the development PC running the backend. For local API development, run the Flutter web app with:
 
 ```powershell

@@ -11,6 +11,7 @@ void main() {
   testWidgets(
       'bottom navigation opens dashboard, accounts, transactions, and more',
       (tester) async {
+    var selectedTheme = ThemeMode.system;
     final api = ApiClient(
       httpClient: MockClient((request) async {
         final response = switch (request.url.path) {
@@ -26,11 +27,24 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: AppShell(api: api, onSignOut: () async {}),
+        home: AppShell(
+          api: api,
+          onSignOut: () async {},
+          themeMode: ThemeMode.system,
+          themePreferenceError: null,
+          onThemeModeChanged: (mode) async => selectedTheme = mode,
+        ),
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Your money'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('SaversStop'),
+      ),
+      findsNothing,
+    );
 
     await tester.tap(
       find.descendant(
@@ -40,6 +54,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Net worth'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Accounts'),
+      ),
+      findsNothing,
+    );
 
     await tester.tap(
       find.descendant(
@@ -65,7 +86,30 @@ void main() {
     await tester.tap(find.text('Categories'));
     await tester.pumpAndSettle();
     expect(find.text('No categories found.'), findsOneWidget);
-    expect(find.text('Categories'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Categories'),
+      ),
+      findsNothing,
+    );
+
+    await tester.tap(find.byTooltip('Back to More'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Settings'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Use device setting'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButtonFormField<ThemeMode>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dark').last);
+    await tester.pumpAndSettle();
+    expect(selectedTheme, ThemeMode.dark);
   });
 }
 

@@ -16,6 +16,7 @@ enum MoreFeature {
   categories,
   goals,
   people,
+  settings,
 }
 
 String moreFeatureTitle(MoreFeature feature) => switch (feature) {
@@ -26,9 +27,16 @@ String moreFeatureTitle(MoreFeature feature) => switch (feature) {
       MoreFeature.categories => 'Categories',
       MoreFeature.goals => 'Goals',
       MoreFeature.people => 'People and debts',
+      MoreFeature.settings => 'Settings',
     };
 
-Widget buildMoreFeatureScreen(MoreFeature feature, ApiClient api) =>
+Widget buildMoreFeatureScreen(
+  MoreFeature feature,
+  ApiClient api, {
+  required ThemeMode themeMode,
+  required String? themePreferenceError,
+  required Future<void> Function(ThemeMode) onThemeModeChanged,
+}) =>
     switch (feature) {
       MoreFeature.analytics => AnalyticsScreen(api: api),
       MoreFeature.forecast => ForecastScreen(api: api),
@@ -38,6 +46,11 @@ Widget buildMoreFeatureScreen(MoreFeature feature, ApiClient api) =>
       MoreFeature.goals => GoalsScreen(api: api),
       MoreFeature.people => PeopleScreen(api: api),
       MoreFeature.budgets => BudgetsScreen(api: api),
+      MoreFeature.settings => SettingsScreen(
+          themeMode: themeMode,
+          preferenceError: themePreferenceError,
+          onThemeModeChanged: onThemeModeChanged,
+        ),
     };
 
 final _currencyFormat = NumberFormat.currency(
@@ -68,6 +81,99 @@ Widget _errorView(String message, VoidCallback retry) => Center(
         ),
       ),
     );
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({
+    super.key,
+    required this.themeMode,
+    required this.preferenceError,
+    required this.onThemeModeChanged,
+  });
+
+  final ThemeMode themeMode;
+  final String? preferenceError;
+  final Future<void> Function(ThemeMode) onThemeModeChanged;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _saving = false;
+
+  Future<void> _changeTheme(ThemeMode? mode) async {
+    if (mode == null) return;
+    setState(() => _saving = true);
+    try {
+      await widget.onThemeModeChanged(mode);
+    } on Exception catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save theme setting: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Appearance',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<ThemeMode>(
+                    value: widget.themeMode,
+                    decoration: const InputDecoration(
+                      labelText: 'Theme',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: ThemeMode.system,
+                        child: Text('Use device setting'),
+                      ),
+                      DropdownMenuItem(
+                        value: ThemeMode.light,
+                        child: Text('Light'),
+                      ),
+                      DropdownMenuItem(
+                        value: ThemeMode.dark,
+                        child: Text('Dark'),
+                      ),
+                    ],
+                    onChanged: _saving ? null : _changeTheme,
+                  ),
+                  if (_saving)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 12),
+                      child: LinearProgressIndicator(),
+                    ),
+                  if (widget.preferenceError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        widget.preferenceError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+}
 
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key, required this.api});
@@ -506,13 +612,9 @@ class _RecurringTransactionsScreenState
           'Add an active account before creating a recurring transaction.');
       return;
     }
-    final title =
-        TextEditingController(text: schedule?['reason'] as String? ?? '');
-    final amount =
-        TextEditingController(text: schedule?['amount']?.toString() ?? '');
-    final intervalCount = TextEditingController(
-      text: schedule?['interval_count']?.toString() ?? '1',
-    );
+    var reason = schedule?['reason'] as String? ?? '';
+    var amountInput = schedule?['amount']?.toString() ?? '';
+    var intervalCountInput = schedule?['interval_count']?.toString() ?? '1';
     var type = schedule?['type'] as String? ?? 'sent';
     var accountId =
         schedule?['account_id'] as String? ?? _accounts.first['id'] as String;
@@ -548,28 +650,31 @@ class _RecurringTransactionsScreenState
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextFormField(
-                      controller: title,
+                      initialValue: reason,
                       decoration: const InputDecoration(labelText: 'Reason'),
+                      onChanged: (value) => reason = value,
                       validator: (value) =>
                           value == null || value.trim().isEmpty
                               ? 'Enter a reason.'
                               : null,
                     ),
                     TextFormField(
-                      controller: amount,
+                      initialValue: amountInput,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(labelText: 'Amount'),
+                      onChanged: (value) => amountInput = value,
                       validator: (value) =>
                           (double.tryParse(value ?? '') ?? 0) <= 0
                               ? 'Enter a positive amount.'
                               : null,
                     ),
                     TextFormField(
-                      controller: intervalCount,
+                      initialValue: intervalCountInput,
                       keyboardType: TextInputType.number,
                       decoration:
                           const InputDecoration(labelText: 'Interval count'),
+                      onChanged: (value) => intervalCountInput = value,
                       validator: (value) => (int.tryParse(value ?? '') ?? 0) < 1
                           ? 'Enter a positive whole number.'
                           : null,
@@ -664,13 +769,13 @@ class _RecurringTransactionsScreenState
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
                 Navigator.pop(context, {
-                  'reason': title.text.trim(),
-                  'amount': double.parse(amount.text),
+                  'reason': reason.trim(),
+                  'amount': double.parse(amountInput),
                   'type': type,
                   'account_id': accountId,
                   'category_id': categoryId,
                   'next_due_date': DateFormat('yyyy-MM-dd').format(dueDate),
-                  'interval_count': int.parse(intervalCount.text),
+                  'interval_count': int.parse(intervalCountInput),
                   'interval_unit': intervalUnit,
                 });
               },
@@ -680,9 +785,6 @@ class _RecurringTransactionsScreenState
         ),
       ),
     );
-    title.dispose();
-    amount.dispose();
-    intervalCount.dispose();
     if (payload == null) return;
     try {
       if (schedule == null) {
@@ -885,9 +987,9 @@ class _GoalsScreenState extends State<GoalsScreen> {
       _showError('Add an active account before creating a goal.');
       return;
     }
-    final name = TextEditingController();
-    final target = TextEditingController();
-    final monthly = TextEditingController();
+    var nameInput = '';
+    var targetInput = '';
+    var monthlyInput = '';
     var accountId = _accounts.first['id'] as String;
     var targetDate = DateTime.now().add(const Duration(days: 90));
     final key = GlobalKey<FormState>();
@@ -903,30 +1005,33 @@ class _GoalsScreenState extends State<GoalsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextFormField(
-                    controller: name,
+                    initialValue: nameInput,
                     decoration: const InputDecoration(labelText: 'Goal name'),
+                    onChanged: (value) => nameInput = value,
                     validator: (value) => value == null || value.trim().isEmpty
                         ? 'Enter a name.'
                         : null,
                   ),
                   TextFormField(
-                    controller: target,
+                    initialValue: targetInput,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     decoration:
                         const InputDecoration(labelText: 'Target amount'),
+                    onChanged: (value) => targetInput = value,
                     validator: (value) =>
                         (double.tryParse(value ?? '') ?? 0) <= 0
                             ? 'Enter a positive amount.'
                             : null,
                   ),
                   TextFormField(
-                    controller: monthly,
+                    initialValue: monthlyInput,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Monthly contribution',
                     ),
+                    onChanged: (value) => monthlyInput = value,
                     validator: (value) =>
                         (double.tryParse(value ?? '') ?? 0) <= 0
                             ? 'Enter a positive amount.'
@@ -976,11 +1081,11 @@ class _GoalsScreenState extends State<GoalsScreen> {
               onPressed: () {
                 if (!key.currentState!.validate()) return;
                 Navigator.pop(context, {
-                  'name': name.text.trim(),
+                  'name': nameInput.trim(),
                   'account_id': accountId,
-                  'target_amount': double.parse(target.text),
+                  'target_amount': double.parse(targetInput),
                   'saved_amount': 0,
-                  'monthly_contribution': double.parse(monthly.text),
+                  'monthly_contribution': double.parse(monthlyInput),
                   'target_date': DateFormat('yyyy-MM-dd').format(targetDate),
                   'status': 'active',
                 });
@@ -991,9 +1096,6 @@ class _GoalsScreenState extends State<GoalsScreen> {
         ),
       ),
     );
-    name.dispose();
-    target.dispose();
-    monthly.dispose();
     if (payload == null) return;
     if (_number(payload['monthly_contribution']) >
         _number(payload['target_amount'])) {
@@ -1009,17 +1111,15 @@ class _GoalsScreenState extends State<GoalsScreen> {
   }
 
   Future<void> _contribute(Map<String, dynamic> goal) async {
-    final controller = TextEditingController(
-      text: _number(goal['monthly_contribution']).toString(),
-    );
+    var amountInput = _number(goal['monthly_contribution']).toString();
     final amount = await showDialog<double>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Contribute to ${goal['name']}'),
         content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (value) => amountInput = value,
           decoration: const InputDecoration(labelText: 'Amount'),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
         ),
         actions: [
           TextButton(
@@ -1029,14 +1129,13 @@ class _GoalsScreenState extends State<GoalsScreen> {
           FilledButton(
             onPressed: () => Navigator.pop(
               context,
-              double.tryParse(controller.text),
+              double.tryParse(amountInput),
             ),
             child: const Text('Add'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (amount == null || amount <= 0) return;
     try {
       await widget.api.postJson(
@@ -1166,13 +1265,13 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
 extension _CategoriesScreenActions on _CategoriesScreenState {
   Future<void> _editCategory([Category? category]) async {
-    final controller = TextEditingController(text: category?.name ?? '');
+    var categoryName = category?.name ?? '';
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(category == null ? 'Add category' : 'Edit category'),
         content: TextField(
-          controller: controller,
+          onChanged: (value) => categoryName = value,
           autofocus: true,
           maxLength: 100,
           decoration: const InputDecoration(labelText: 'Category name'),
@@ -1183,13 +1282,12 @@ extension _CategoriesScreenActions on _CategoriesScreenState {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, categoryName.trim()),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (name == null || name.isEmpty) return;
     try {
       if (category == null) {
@@ -1320,15 +1418,15 @@ class _PeopleScreenState extends State<PeopleScreen> {
   }
 
   Future<void> _addPerson() async {
-    final controller = TextEditingController();
+    var enteredName = '';
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Add person'),
         content: TextField(
-          controller: controller,
           autofocus: true,
           decoration: const InputDecoration(labelText: 'Name'),
+          onChanged: (value) => enteredName = value,
         ),
         actions: [
           TextButton(
@@ -1336,13 +1434,12 @@ class _PeopleScreenState extends State<PeopleScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, enteredName.trim()),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (name == null || name.isEmpty) return;
     try {
       final created = await widget.api.postJson(
@@ -1364,8 +1461,8 @@ class _PeopleScreenState extends State<PeopleScreen> {
     required bool payment,
     required double balance,
   }) async {
-    final amountController = TextEditingController();
-    final reasonController = TextEditingController();
+    var amountInput = '';
+    var reasonInput = '';
     var type = balance < 0 ? 'payment_sent' : 'payment_received';
     if (!payment) type = 'owed_to_me';
     final fields = await showDialog<(double, String, String)>(
@@ -1377,10 +1474,10 @@ class _PeopleScreenState extends State<PeopleScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                controller: amountController,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(labelText: 'Amount'),
+                onChanged: (value) => amountInput = value,
               ),
               if (!payment)
                 DropdownButtonFormField<String>(
@@ -1400,10 +1497,10 @@ class _PeopleScreenState extends State<PeopleScreen> {
                       updateDialog(() => type = value ?? type),
                 ),
               TextField(
-                controller: reasonController,
                 decoration: InputDecoration(
                   labelText: payment ? 'Note (optional)' : 'Reason',
                 ),
+                onChanged: (value) => reasonInput = value,
               ),
             ],
           ),
@@ -1414,12 +1511,12 @@ class _PeopleScreenState extends State<PeopleScreen> {
             ),
             FilledButton(
               onPressed: () {
-                final amount = double.tryParse(amountController.text) ?? 0;
+                final amount = double.tryParse(amountInput) ?? 0;
                 if (amount <= 0) {
                   _showError('Enter an amount greater than zero.');
                   return;
                 }
-                if (!payment && reasonController.text.trim().isEmpty) {
+                if (!payment && reasonInput.trim().isEmpty) {
                   _showError('Enter a reason for this IOU.');
                   return;
                 }
@@ -1433,7 +1530,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 }
                 Navigator.pop(
                   context,
-                  (amount, type, reasonController.text.trim()),
+                  (amount, type, reasonInput.trim()),
                 );
               },
               child: Text(payment ? 'Record' : 'Save'),
@@ -1442,8 +1539,6 @@ class _PeopleScreenState extends State<PeopleScreen> {
         ),
       ),
     );
-    amountController.dispose();
-    reasonController.dispose();
     if (fields == null) return;
     try {
       await widget.api.postJson(
@@ -1682,7 +1777,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
       _showError('Create an active category before adding a budget.');
       return;
     }
-    final amountController = TextEditingController();
+    var amountInput = '';
     var categoryId = _categories.first.id;
     final key = GlobalKey<FormState>();
     final budget = await showDialog<Map<String, Object?>>(
@@ -1709,10 +1804,11 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                       setDialogState(() => categoryId = value ?? categoryId),
                 ),
                 TextFormField(
-                  controller: amountController,
+                  initialValue: amountInput,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(labelText: 'Monthly limit'),
+                  onChanged: (value) => amountInput = value,
                   validator: (value) => (double.tryParse(value ?? '') ?? 0) <= 0
                       ? 'Enter a positive amount.'
                       : null,
@@ -1730,7 +1826,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                 if (!key.currentState!.validate()) return;
                 Navigator.pop(context, {
                   'category_id': categoryId,
-                  'amount': double.parse(amountController.text),
+                  'amount': double.parse(amountInput),
                 });
               },
               child: const Text('Save'),
@@ -1739,7 +1835,6 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         ),
       ),
     );
-    amountController.dispose();
     if (budget == null) return;
     final updatedBudgets = _budgets
         .where(

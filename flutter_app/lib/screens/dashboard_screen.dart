@@ -27,7 +27,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   List<Account> _accounts = [];
-  List<Transaction> _transactions = [];
+  List<_RecentTransaction> _transactions = [];
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -56,11 +56,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final transactions = (results[1]['transactions'] as List<dynamic>)
           .map((item) => Transaction.fromJson(item as Map<String, dynamic>))
           .toList();
+      final recentTransactions = _buildRecentTransactions(transactions)
+        ..sort(_compareRecentTransactions);
 
       if (!mounted) return;
       setState(() {
         _accounts = accounts;
-        _transactions = transactions.take(8).toList();
+        _transactions = recentTransactions.take(8).toList();
       });
     } on Exception catch (error) {
       if (mounted) setState(() => _errorMessage = error.toString());
@@ -71,6 +73,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   double get _netBalance =>
       _accounts.fold(0, (total, account) => total + account.currentBalance);
+
+  List<_RecentTransaction> _buildRecentTransactions(
+    List<Transaction> transactions,
+  ) {
+    final entries = <_RecentTransaction>[];
+    final transfers = <String, List<Transaction>>{};
+
+    for (final transaction in transactions) {
+      final transferId = transaction.transferId;
+      if (transferId == null) {
+        entries.add(_RecentTransaction(transaction));
+      } else {
+        transfers.putIfAbsent(transferId, () => []).add(transaction);
+      }
+    }
+
+    for (final group in transfers.values) {
+      final sent = _firstOrNull(group.where((item) => item.type == 'sent'));
+      final received =
+          _firstOrNull(group.where((item) => item.type == 'received'));
+      if (sent != null && received != null) {
+        entries.add(_RecentTransaction(sent, transferIn: received));
+      }
+    }
+    return entries;
+  }
+
+  int _compareRecentTransactions(
+    _RecentTransaction first,
+    _RecentTransaction second,
+  ) {
+    final dateResult = _dateKey(second.transaction.transactionDate)
+        .compareTo(_dateKey(first.transaction.transactionDate));
+    if (dateResult != 0) return dateResult;
+    return (second.transaction.createdAt ?? second.transaction.transactionDate)
+        .compareTo(
+      first.transaction.createdAt ?? first.transaction.transactionDate,
+    );
+  }
+
+  String _dateKey(DateTime value) {
+    final date = value.toLocal();
+    return '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+  }
+
+  String _accountName(String id) =>
+      _firstOrNull(_accounts.where((account) => account.id == id))?.name ??
+      'Unknown account';
 
   @override
   Widget build(BuildContext context) {
@@ -141,39 +193,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       )
                     else
                       ..._transactions.map(
-                        (transaction) => Card(
+                        (entry) => Card(
                           margin: const EdgeInsets.only(bottom: 8),
                           child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: transaction.type == 'received'
-                                  ? Colors.green.shade50
-                                  : Colors.orange.shade50,
-                              child: Icon(
-                                transaction.type == 'received'
-                                    ? Icons.south_west
-                                    : Icons.north_east,
-                                color: transaction.type == 'received'
-                                    ? Colors.green.shade700
-                                    : Colors.orange.shade800,
-                              ),
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
+                            leading: _RecentTransactionIcon(
+                              transaction: entry.transaction,
+                              isTransfer: entry.isTransfer,
                             ),
                             title: Text(
-                              transaction.reason?.isNotEmpty == true
-                                  ? transaction.reason!
-                                  : 'Transaction',
+                              entry.isTransfer
+                                  ? '${_accountName(entry.transaction.accountId)} '
+                                      '→ ${_accountName(entry.transferIn!.accountId)}'
+                                  : entry.transaction.reason?.isNotEmpty == true
+                                      ? entry.transaction.reason!
+                                      : 'Transaction',
+                              style: Theme.of(context).textTheme.titleSmall,
                             ),
                             subtitle: Text(
-                              _dateFormat.format(
-                                transaction.transactionDate.toLocal(),
-                              ),
+                              '${entry.isTransfer ? 'Self transfer · ' : ''}'
+                              '${_dateFormat.format(entry.transaction.transactionDate.toLocal())}',
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
                             trailing: Text(
-                              '${transaction.type == 'received' ? '+' : '-'}${_currencyFormat.format(transaction.amount)}',
+                              '${entry.isTransfer ? '' : entry.transaction.type == 'received' ? '+' : '-'}'
+                              '${_currencyFormat.format(entry.transaction.amount)}',
                               style: TextStyle(
-                                color: transaction.type == 'received'
-                                    ? Colors.green.shade700
-                                    : Colors.orange.shade800,
+                                color: entry.isTransfer
+                                    ? Theme.of(context).colorScheme.onSurface
+                                    : entry.transaction.type == 'received'
+                                        ? Colors.green.shade700
+                                        : Colors.orange.shade800,
                                 fontWeight: FontWeight.w600,
+                                fontSize: 12,
                               ),
                             ),
                           ),
@@ -182,6 +235,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                 ),
               );
+  }
+}
+
+class _RecentTransaction {
+  const _RecentTransaction(this.transaction, {this.transferIn});
+
+  final Transaction transaction;
+  final Transaction? transferIn;
+
+  bool get isTransfer => transferIn != null;
+}
+
+T? _firstOrNull<T>(Iterable<T> values) => values.isEmpty ? null : values.first;
+
+class _RecentTransactionIcon extends StatelessWidget {
+  const _RecentTransactionIcon({
+    required this.transaction,
+    required this.isTransfer,
+  });
+
+  final Transaction transaction;
+  final bool isTransfer;
+
+  @override
+  Widget build(BuildContext context) {
+    final received = transaction.type == 'received';
+    final color = isTransfer
+        ? Theme.of(context).colorScheme.primary
+        : received
+            ? Colors.green.shade700
+            : Colors.orange.shade800;
+    return CircleAvatar(
+      backgroundColor: color.withOpacity(0.1),
+      child: Icon(
+        isTransfer
+            ? Icons.swap_horiz
+            : received
+                ? Icons.south_west
+                : Icons.north_east,
+        color: color,
+      ),
+    );
   }
 }
 

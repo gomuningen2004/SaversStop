@@ -23,6 +23,8 @@ class _SaversStopAppState extends State<SaversStopApp> {
   bool _checkingSession = true;
   bool _authenticated = false;
   String? _startupError;
+  ThemeMode _themeMode = ThemeMode.system;
+  String? _themePreferenceError;
 
   @override
   void initState() {
@@ -31,6 +33,7 @@ class _SaversStopAppState extends State<SaversStopApp> {
     _auth = AuthService(api: _api, storage: _storage);
     _api.onUnauthorized = _handleUnauthorized;
     unawaited(_restoreSession());
+    unawaited(_restoreThemeMode());
   }
 
   @override
@@ -79,15 +82,54 @@ class _SaversStopAppState extends State<SaversStopApp> {
     await _signOut();
   }
 
+  Future<void> _restoreThemeMode() async {
+    try {
+      final savedMode = await _storage.read(key: 'saversstop_theme_mode');
+      final themeMode =
+          ThemeMode.values.where((mode) => mode.name == savedMode).firstOrNull;
+      if (!mounted) return;
+      setState(() {
+        _themeMode = themeMode ?? ThemeMode.system;
+        _themePreferenceError = null;
+      });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _themePreferenceError =
+            'Could not load the saved theme preference: $error';
+      });
+    }
+  }
+
+  Future<void> _setThemeMode(ThemeMode themeMode) async {
+    await _storage.write(
+      key: 'saversstop_theme_mode',
+      value: themeMode.name,
+    );
+    if (!mounted) return;
+    setState(() {
+      _themeMode = themeMode;
+      _themePreferenceError = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'SaversStop',
+      themeMode: _themeMode,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF0F766E),
         ),
         scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        useMaterial3: true,
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF0F766E),
+          brightness: Brightness.dark,
+        ),
         useMaterial3: true,
       ),
       home: _checkingSession
@@ -104,7 +146,13 @@ class _SaversStopAppState extends State<SaversStopApp> {
                   },
                 )
               : _authenticated
-                  ? AppShell(api: _api, onSignOut: _signOut)
+                  ? AppShell(
+                      api: _api,
+                      onSignOut: _signOut,
+                      themeMode: _themeMode,
+                      themePreferenceError: _themePreferenceError,
+                      onThemeModeChanged: _setThemeMode,
+                    )
                   : LoginScreen(onSignIn: _signIn),
     );
   }

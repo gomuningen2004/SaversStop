@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_app/api/api_client.dart';
 import 'package:flutter_app/screens/transactions_screen.dart';
+import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -19,6 +20,7 @@ void main() {
     final transactionDate = '${today.year.toString().padLeft(4, '0')}-'
         '${today.month.toString().padLeft(2, '0')}-'
         '${today.day.toString().padLeft(2, '0')}';
+    final dateLabel = DateFormat('d MMM yyyy').format(today);
     final transactions = <Map<String, Object?>>[
       for (var index = 0; index < 11; index++)
         {
@@ -86,6 +88,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text(dateLabel), findsNWidgets(2));
     expect(find.text('Regular 10'), findsNothing);
 
     final transactionNextButton = find.descendant(

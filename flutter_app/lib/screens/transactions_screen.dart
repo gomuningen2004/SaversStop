@@ -307,7 +307,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 message: 'No transactions match these filters.',
               )
             else
-              ...visibleTransactions.map(_buildTransactionCard),
+              ..._groupByDate<Transaction>(
+                visibleTransactions,
+                (transaction) => transaction.transactionDate,
+                _buildTransactionCard,
+              ),
             if (regularTransactions.isNotEmpty)
               _Pagination(
                 key: const ValueKey('transactions-pagination'),
@@ -320,7 +324,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               const SizedBox(height: 22),
               _SectionTitle(title: 'Self transfers', count: transfers.length),
               const SizedBox(height: 8),
-              ...visibleTransfers.map(_buildTransferCard),
+              ..._groupByDate<_TransferEntry>(
+                visibleTransfers,
+                (transfer) => transfer.sent.transactionDate,
+                _buildTransferCard,
+              ),
               _Pagination(
                 key: const ValueKey('transfers-pagination'),
                 page: _transferPage,
@@ -332,6 +340,25 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         ),
       ),
     );
+  }
+
+  List<Widget> _groupByDate<T>(
+    List<T> entries,
+    DateTime Function(T entry) dateOf,
+    Widget Function(T entry) buildCard,
+  ) {
+    final children = <Widget>[];
+    String? lastDate;
+    for (final entry in entries) {
+      final date = dateOf(entry);
+      final key = _dateKey(date);
+      if (key != lastDate) {
+        children.add(_TransactionDateHeader(date: date));
+        lastDate = key;
+      }
+      children.add(buildCard(entry));
+    }
+    return children;
   }
 
   Widget _buildFilters(BuildContext context) {
@@ -524,10 +551,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               : 'Transaction',
         ),
         subtitle: Text(
-          '${_categoryName(transaction.categoryId)} · ${_accountName(transaction.accountId)}\n'
-          '${_transactionDateFormat.format(transaction.transactionDate.toLocal())}',
+          '${_categoryName(transaction.categoryId)} · ${_accountName(transaction.accountId)}',
         ),
-        isThreeLine: true,
         trailing: Text(
           '${received ? '+' : '-'}${_transactionCurrency.format(transaction.amount)}',
           style: TextStyle(color: color, fontWeight: FontWeight.w700),
@@ -547,13 +572,28 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             '${_accountName(transfer.sent.accountId)} → '
             '${_accountName(transfer.received.accountId)}',
           ),
-          subtitle: Text(
-            'Self transfer · ${_transactionDateFormat.format(transfer.sent.transactionDate.toLocal())}',
-          ),
+          subtitle: const Text('Self transfer'),
           trailing: Text(
             _transactionCurrency.format(transfer.sent.amount),
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
+        ),
+      );
+}
+
+class _TransactionDateHeader extends StatelessWidget {
+  const _TransactionDateHeader({required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+        child: Text(
+          _transactionDateFormat.format(date.toLocal()),
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
         ),
       );
 }
