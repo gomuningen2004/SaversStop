@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../api/api_client.dart';
+import '../models/account.dart';
+import '../models/transaction.dart';
+
+final _currencyFormat = NumberFormat.currency(
+  locale: 'en_IN',
+  name: 'INR',
+  symbol: '₹',
+  decimalDigits: 2,
+);
+final _dateFormat = DateFormat('d MMM yyyy');
+
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({
+    super.key,
+    required this.api,
+  });
+
+  final ApiClient api;
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  List<Account> _accounts = [];
+  List<Transaction> _transactions = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboard();
+  }
+
+  Future<void> _loadDashboard() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final results = await Future.wait([
+        widget.api.getJson('/api/accounts'),
+        widget.api.getJson('/api/transactions'),
+      ]);
+      final accounts = (results[0]['accounts'] as List<dynamic>)
+          .map((item) => Account.fromJson(item as Map<String, dynamic>))
+          .where((account) => account.active)
+          .toList()
+        ..sort((first, second) => first.name.compareTo(second.name));
+      final transactions = (results[1]['transactions'] as List<dynamic>)
+          .map((item) => Transaction.fromJson(item as Map<String, dynamic>))
+          .toList();
+
+      if (!mounted) return;
+      setState(() {
+        _accounts = accounts;
+        _transactions = transactions.take(8).toList();
+      });
+    } on Exception catch (error) {
+      if (mounted) setState(() => _errorMessage = error.toString());
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  double get _netBalance =>
+      _accounts.fold(0, (total, account) => total + account.currentBalance);
+
+  @override
+  Widget build(BuildContext context) {
+    return _isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : _errorMessage != null
+            ? _DashboardError(
+                message: _errorMessage!,
+                onRetry: _loadDashboard,
+              )
+            : RefreshIndicator(
+                onRefresh: _loadDashboard,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                  children: [
+                    Text(
+                      'Your money',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Balances across your active accounts.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 20),
+                    _BalanceCard(
+                      balance: _netBalance,
+                      accountCount: _accounts.length,
+                    ),
+                    const SizedBox(height: 28),
+                    _SectionHeading(
+                      title: 'Accounts',
+                      trailing: '${_accounts.length}',
+                    ),
+                    const SizedBox(height: 10),
+                    if (_accounts.isEmpty)
+                      const _EmptySection(message: 'No active accounts yet.')
+                    else
+                      ..._accounts.map(
+                        (account) => Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: const CircleAvatar(
+                              child: Icon(Icons.account_balance_wallet),
+                            ),
+                            title: Text(account.name),
+                            subtitle: account.classification == null
+                                ? null
+                                : Text(account.classification!),
+                            trailing: Text(
+                              _currencyFormat.format(account.currentBalance),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 24),
+                    const _SectionHeading(title: 'Recent transactions'),
+                    const SizedBox(height: 10),
+                    if (_transactions.isEmpty)
+                      const _EmptySection(
+                        message: 'No transactions have been recorded yet.',
+                      )
+                    else
+                      ..._transactions.map(
+                        (transaction) => Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: transaction.type == 'received'
+                                  ? Colors.green.shade50
+                                  : Colors.orange.shade50,
+                              child: Icon(
+                                transaction.type == 'received'
+                                    ? Icons.south_west
+                                    : Icons.north_east,
+                                color: transaction.type == 'received'
+                                    ? Colors.green.shade700
+                                    : Colors.orange.shade800,
+                              ),
+                            ),
+                            title: Text(
+                              transaction.reason?.isNotEmpty == true
+                                  ? transaction.reason!
+                                  : 'Transaction',
+                            ),
+                            subtitle: Text(
+                              _dateFormat.format(
+                                transaction.transactionDate.toLocal(),
+                              ),
+                            ),
+                            trailing: Text(
+                              '${transaction.type == 'received' ? '+' : '-'}${_currencyFormat.format(transaction.amount)}',
+                              style: TextStyle(
+                                color: transaction.type == 'received'
+                                    ? Colors.green.shade700
+                                    : Colors.orange.shade800,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+  }
+}
+
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard({
+    required this.balance,
+    required this.accountCount,
+  });
+
+  final double balance;
+  final int accountCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: Theme.of(context).colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Net balance',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _currencyFormat.format(balance),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Across $accountCount active ${accountCount == 1 ? 'account' : 'accounts'}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.title, this.trailing});
+
+  final String title;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        if (trailing != null)
+          Text(trailing!, style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    );
+  }
+}
+
+class _EmptySection extends StatelessWidget {
+  const _EmptySection({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Text(message),
+      ),
+    );
+  }
+}
+
+class _DashboardError extends StatelessWidget {
+  const _DashboardError({
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton.tonal(
+              onPressed: onRetry,
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

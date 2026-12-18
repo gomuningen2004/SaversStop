@@ -1,6 +1,6 @@
 # SaversStop
 
-SaversStop is a personal finance dashboard for tracking accounts, transactions, budgets, categories, savings goals, and debts. The frontend is built with React and TypeScript; the API is built with FastAPI and uses Supabase for persistence.
+SaversStop is a personal finance dashboard for tracking accounts, transactions, budgets, categories, savings goals, and debts. The existing React frontend remains available while a Flutter client is being built alongside it. Both clients use the FastAPI backend and the same Supabase data.
 
 ## Features
 
@@ -34,6 +34,12 @@ SaversStop is a personal finance dashboard for tracking accounts, transactions, 
 - Uvicorn
 - python-dotenv
 
+### Flutter app
+
+- Flutter for Android, iOS, and web
+- The existing username/password API authentication
+- Secure storage for the bearer token on supported platforms
+
 ## Project structure
 
 ```text
@@ -64,6 +70,12 @@ SaversStop/
 │   │   └── types.ts          # Shared frontend types
 │   ├── package.json
 │   └── vite.config.ts
+├── flutter_app/
+│   ├── lib/                  # Flutter app, API client, auth, and screens
+│   ├── android/
+│   ├── ios/
+│   ├── web/
+│   └── pubspec.yaml
 └── README.md
 ```
 
@@ -71,6 +83,7 @@ SaversStop/
 
 - Python 3.10 or later
 - Node.js and npm
+- Flutter SDK (stable channel)
 - A Supabase project
 
 ## Configuration
@@ -123,6 +136,20 @@ npm run dev
 ```
 
 The frontend is available at [http://localhost:5173](http://localhost:5173) and the API at [http://localhost:8000](http://localhost:8000).
+
+## Flutter app (in progress)
+
+The Flutter app is in `flutter_app/` and does not replace or modify the React frontend. It includes username/password sign-in, a dashboard, account summaries, transaction and self-transfer lists with separate pagination and date filters, plus screens for recurring transactions, budgets, analytics, forecasts, categories, savings goals, and people/debts. Budgets are currently stored securely on the device and do not sync between devices; the other migrated sections use the backend API.
+
+The Flutter app uses the deployed Render API (`https://saversstop.onrender.com`) by default, so it can connect without the development PC running the backend. For local API development, run the Flutter web app with:
+
+```powershell
+cd flutter_app
+flutter pub get
+flutter run -d chrome --web-port=8080 --dart-define=API_BASE_URL=http://127.0.0.1:8000
+```
+
+Use an HTTPS API URL for deployed clients. Flutter web deployments must also be added to the backend's allowed CORS origins. iOS builds require macOS and Xcode.
 
 ## API documentation
 
