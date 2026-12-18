@@ -8,6 +8,7 @@ import { useAppPin } from './hooks/useAppPin';
 import Dashboard from './pages/Dashboard';
 import Accounts from './pages/Accounts';
 import Transactions from './pages/Transactions';
+import RecurringTransactions from './pages/RecurringTransactions';
 import Budgets from './pages/Budgets';
 import Analytics from './pages/Analytics';
 import Forecast from './pages/Forecast';
@@ -41,6 +42,10 @@ function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/accounts" element={<Accounts />} />
               <Route path="/transactions" element={<Transactions />} />
+              <Route
+                path="/recurring"
+                element={<RecurringTransactions />}
+              />
               <Route path="/budgets" element={<Budgets />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/forecast" element={<Forecast />} />

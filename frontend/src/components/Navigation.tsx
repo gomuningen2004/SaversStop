@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from 'react';
 import {
   ArrowLeftRight,
   BarChart3,
+  CalendarClock,
   ChevronUp,
   Home,
   KeyRound,
@@ -97,6 +98,11 @@ const navItems = [
     to: '/transactions',
     label: 'Transactions',
     icon: ArrowLeftRight,
+  },
+  {
+    to: '/recurring',
+    label: 'Recurring',
+    icon: CalendarClock,
   },
   {
     to: '/budgets',

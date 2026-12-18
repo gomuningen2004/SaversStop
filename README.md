@@ -7,6 +7,7 @@ SaversStop is a personal finance dashboard for tracking accounts, transactions, 
 - **Dashboard:** Current funds across active accounts.
 - **Accounts:** Asset and liability accounts, with account types, balances, and net worth.
 - **Transactions:** Income, expenses, and transfers, with date filtering and pagination.
+- **Recurring:** Scheduled income and expenses with manual paid/received recording.
 - **Budgets:** Monthly category budgets and spending status.
 - **Categories:** Category spending views and category management.
 - **Analytics:** Income, expenses, savings, spending by category, and monthly trends.
@@ -109,14 +110,14 @@ npm install
 npm run dev
 ```
 
-The frontend is available at <http://localhost:5173> and the API at <http://localhost:8000>.
+The frontend is available at [http://localhost:5173](http://localhost:5173) and the API at [http://localhost:8000](http://localhost:8000).
 
 ## API documentation
 
 FastAPI's interactive API documentation is available at:
 
-- <http://localhost:8000/docs>
-- <http://localhost:8000/redoc>
+- [http://localhost:8000/docs](http://localhost:8000/docs)
+- [http://localhost:8000/redoc](http://localhost:8000/redoc)
 
 The API includes routes for accounts, account types, transactions, transfers, categories, people, debt interactions, goals, and forecasts.
 

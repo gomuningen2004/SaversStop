@@ -98,6 +98,36 @@ export type TransactionsResponse = {
   transactions: Transaction[];
 };
 
+export type RecurrenceUnit = 'day' | 'week' | 'month' | 'year';
+
+export type RecurringTransactionSchedule = {
+  id: string;
+  reason: string;
+  type: 'sent' | 'received';
+  categoryId: string | null;
+  accountId: string;
+  amount: number;
+  nextDueDate: string;
+  intervalCount: number;
+  intervalUnit: RecurrenceUnit;
+};
+
+export type RecurringTransactionForm = {
+  reason: string;
+  type: 'sent' | 'received';
+  categoryId: string;
+  accountId: string;
+  amount: string;
+  nextDueDate: string;
+  intervalCount: string;
+  intervalUnit: RecurrenceUnit;
+};
+
+export type RecordTransactionForm = {
+  transactionDate: string;
+  amount: string;
+};
+
 /*
  * Goals
  */

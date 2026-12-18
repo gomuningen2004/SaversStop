@@ -49,6 +49,7 @@ function Transactions() {
     setTransferPage,
   } = useTransactionsPage();
   const hasCategoryFilter = selectedCategory !== 'all';
+  const showSelfTransfers = !hasCategoryFilter && transfers.length > 0;
 
   /* ---------- Render ---------- */
 
@@ -99,7 +100,7 @@ function Transactions() {
 
       <div
         className={`grid gap-10 lg:items-start lg:gap-8 ${
-          hasCategoryFilter ? 'grid-cols-1' : 'lg:grid-cols-2'
+          showSelfTransfers ? 'lg:grid-cols-2' : 'grid-cols-1'
         }`}
       >
         {/* TRANSACTIONS */}
@@ -130,7 +131,7 @@ function Transactions() {
                 getDate={(t) => t.transactionDate}
                 itemsClassName={
                   hasCategoryFilter
-                    ? 'grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4'
+                    ? 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2'
                     : undefined
                 }
                 renderItem={(t) => (
@@ -153,7 +154,7 @@ function Transactions() {
         </section>
 
         {/* SELF TRANSFERS */}
-        {!hasCategoryFilter && (
+        {showSelfTransfers && (
           <section>
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
@@ -170,31 +171,23 @@ function Transactions() {
               </span>
             </div>
 
-            {transfers.length === 0 ? (
-              <div className={emptyStateClass}>
-                No self transfers found for this date range and account.
-              </div>
-            ) : (
-              <>
-                <DateGroups
-                  items={transferPager.items}
-                  getDate={(t) => t.sent.transactionDate}
-                  renderItem={(transfer) => (
-                    <TransferRow
-                      key={transfer.id}
-                      transfer={transfer}
-                      getAccountName={getAccountName}
-                    />
-                  )}
+            <DateGroups
+              items={transferPager.items}
+              getDate={(t) => t.sent.transactionDate}
+              renderItem={(transfer) => (
+                <TransferRow
+                  key={transfer.id}
+                  transfer={transfer}
+                  getAccountName={getAccountName}
                 />
+              )}
+            />
 
-                <Pagination
-                  currentPage={transferPager.page}
-                  totalPages={transferPager.totalPages}
-                  onPageChange={setTransferPage}
-                />
-              </>
-            )}
+            <Pagination
+              currentPage={transferPager.page}
+              totalPages={transferPager.totalPages}
+              onPageChange={setTransferPage}
+            />
           </section>
         )}
       </div>
