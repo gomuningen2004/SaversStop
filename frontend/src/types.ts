@@ -65,6 +65,7 @@ export type TransfersResponse = {
 export type Transaction = {
   id: string;
   transactionDate: string;
+  createdAt?: string;
 
   /*
    * Normal transactions can have a reason.

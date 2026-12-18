@@ -33,6 +33,18 @@ export const formatCategory = (category: string) =>
 /** "2025-06-11T..." -> "2025-06-11" (avoids timezone shifts). */
 export const getDateKey = (date: string) => date.slice(0, 10);
 
+export function compareTransactionsByDateAndCreatedAt(
+  a: Transaction,
+  b: Transaction,
+) {
+  const dateComparison = getDateKey(b.transactionDate).localeCompare(
+    getDateKey(a.transactionDate),
+  );
+  if (dateComparison !== 0) return dateComparison;
+
+  return (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
+}
+
 export function formatDate(dateKey: string) {
   return new Date(`${dateKey}T00:00:00`).toLocaleDateString('en-IN', {
     weekday: 'long',
@@ -122,6 +134,6 @@ export function buildTransfers(transactions: Transaction[]): Transfer[] {
   });
 
   return transfers.sort((a, b) =>
-    b.sent.transactionDate.localeCompare(a.sent.transactionDate),
+    compareTransactionsByDateAndCreatedAt(a.sent, b.sent),
   );
 }

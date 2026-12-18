@@ -110,6 +110,7 @@ def get_transactions():
             supabase.table("transactions")
             .select(TRANSACTION_SELECT)
             .order("transaction_date", desc=True)
+            .order("created_at", desc=True)
             .execute()
         )
 

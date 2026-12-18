@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTransactionData } from './useTransactionData';
 import {
   buildTransfers,
+  compareTransactionsByDateAndCreatedAt,
   getDateKey,
   getDateRange,
   paginate,
@@ -116,7 +117,7 @@ export function useTransactionsPage() {
             (selectedCategory === 'all' ||
               transaction.categoryId === selectedCategory),
         )
-        .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate)),
+        .sort(compareTransactionsByDateAndCreatedAt),
     [dateFilteredTransactions, selectedAccount, selectedCategory],
   );
   const transfers = useMemo(

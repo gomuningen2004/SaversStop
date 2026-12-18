@@ -11,6 +11,7 @@ import type {
 type RawTransaction = {
   id: string;
   transaction_date: string;
+  created_at: string;
   reason: string | null;
   category_id: string | null;
   account_id: string;
@@ -50,6 +51,7 @@ export function useTransactionData() {
         txData.transactions.map((t) => ({
           id: t.id,
           transactionDate: t.transaction_date,
+          createdAt: t.created_at,
           reason: t.reason,
           categoryId: t.category_id ?? '',
           accountId: t.account_id,
