@@ -73,12 +73,12 @@ export type Transaction = {
   reason?: string | null;
 
   /*
-   * References the category from categories.json
+   * References a category.
    */
   categoryId: string;
 
   /*
-   * References the account from accounts.json
+   * References an account.
    */
   accountId: string;
 
