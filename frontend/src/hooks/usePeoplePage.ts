@@ -483,18 +483,20 @@ export default function usePeoplePage() {
 
     const balance = getPersonBalance(selectedPerson);
     const amount = Number(paymentAmount);
+    const balanceInCents = Math.round(balance * 100);
+    const amountInCents = Math.round(amount * 100);
 
     if (!Number.isFinite(amount) || amount <= 0) {
       alert('Please enter a valid payment amount.');
       return;
     }
 
-    if (balance === 0) {
+    if (balanceInCents === 0) {
       alert('There is no outstanding balance for this person.');
       return;
     }
 
-    if (amount > Math.abs(balance)) {
+    if (amountInCents > Math.abs(balanceInCents)) {
       alert('Payment cannot be greater than the outstanding balance.');
       return;
     }

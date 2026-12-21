@@ -15,24 +15,27 @@ export type PeopleSummary = {
 export const calculateInteractionBalance = (
   interactions: DebtInteraction[],
 ): number => {
-  return interactions.reduce((balance, interaction) => {
+  const balanceInCents = interactions.reduce((balance, interaction) => {
+    const amountInCents = Math.round(interaction.amount * 100);
     switch (interaction.type) {
       case 'owed_to_me':
-        return balance + interaction.amount;
+        return balance + amountInCents;
 
       case 'payment_received':
-        return balance - interaction.amount;
+        return balance - amountInCents;
 
       case 'i_owe':
-        return balance - interaction.amount;
+        return balance - amountInCents;
 
       case 'payment_sent':
-        return balance + interaction.amount;
+        return balance + amountInCents;
 
       default:
         return balance;
     }
   }, 0);
+
+  return balanceInCents / 100;
 };
 
 export const calculatePersonBalance = (

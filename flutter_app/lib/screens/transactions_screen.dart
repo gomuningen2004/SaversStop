@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../api/api_client.dart';
@@ -371,7 +371,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _dateRange,
+                    initialValue: _dateRange,
                     decoration: const InputDecoration(
                       labelText: 'Date range',
                       isDense: true,
@@ -472,7 +472,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ],
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
-              value: _selectedAccount,
+              initialValue: _selectedAccount,
               decoration: const InputDecoration(
                 labelText: 'Account',
                 isDense: true,
@@ -499,7 +499,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
-              value: _selectedCategory,
+              initialValue: _selectedCategory,
               decoration: const InputDecoration(
                 labelText: 'Category',
                 isDense: true,
@@ -539,7 +539,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.1),
+          backgroundColor: color.withValues(alpha: 0.1),
           child: Icon(
             received ? Icons.south_west : Icons.north_east,
             color: color,
@@ -839,7 +839,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              value: _mode,
+              initialValue: _mode,
               decoration: const InputDecoration(
                 labelText: 'Type',
                 border: OutlineInputBorder(),
@@ -867,7 +867,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet> {
             const SizedBox(height: 12),
             if (isTransfer) ...[
               DropdownButtonFormField<String>(
-                value: _fromAccountId,
+                initialValue: _fromAccountId,
                 decoration: const InputDecoration(
                   labelText: 'From account',
                   border: OutlineInputBorder(),
@@ -886,7 +886,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _toAccountId.isEmpty ? null : _toAccountId,
+                initialValue: _toAccountId.isEmpty ? null : _toAccountId,
                 decoration: const InputDecoration(
                   labelText: 'To account',
                   border: OutlineInputBorder(),
@@ -907,7 +907,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet> {
               ),
             ] else ...[
               DropdownButtonFormField<String>(
-                value: _type,
+                initialValue: _type,
                 decoration: const InputDecoration(
                   labelText: 'Direction',
                   border: OutlineInputBorder(),
@@ -934,7 +934,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _categoryId,
+                initialValue: _categoryId,
                 decoration: const InputDecoration(
                   labelText: 'Category',
                   border: OutlineInputBorder(),
@@ -953,7 +953,7 @@ class _AddTransactionSheetState extends State<_AddTransactionSheet> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
-                value: _accountId,
+                initialValue: _accountId,
                 decoration: const InputDecoration(
                   labelText: 'Account',
                   border: OutlineInputBorder(),

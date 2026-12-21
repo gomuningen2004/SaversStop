@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
 
@@ -131,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<ThemeMode>(
-                    value: widget.themeMode,
+                    initialValue: widget.themeMode,
                     decoration: const InputDecoration(
                       labelText: 'Theme',
                       border: OutlineInputBorder(),
@@ -680,7 +680,7 @@ class _RecurringTransactionsScreenState
                           : null,
                     ),
                     DropdownButtonFormField<String>(
-                      value: type,
+                      initialValue: type,
                       decoration: const InputDecoration(labelText: 'Type'),
                       items: const [
                         DropdownMenuItem(value: 'sent', child: Text('Expense')),
@@ -693,7 +693,7 @@ class _RecurringTransactionsScreenState
                           updateDialog(() => type = value ?? type),
                     ),
                     DropdownButtonFormField<String>(
-                      value: accountId,
+                      initialValue: accountId,
                       decoration: const InputDecoration(labelText: 'Account'),
                       items: [
                         for (final account in _accounts)
@@ -706,7 +706,7 @@ class _RecurringTransactionsScreenState
                           updateDialog(() => accountId = value ?? accountId),
                     ),
                     DropdownButtonFormField<String?>(
-                      value: categoryId,
+                      initialValue: categoryId,
                       decoration: const InputDecoration(
                         labelText: 'Category (optional)',
                       ),
@@ -725,7 +725,7 @@ class _RecurringTransactionsScreenState
                           updateDialog(() => categoryId = value),
                     ),
                     DropdownButtonFormField<String>(
-                      value: intervalUnit,
+                      initialValue: intervalUnit,
                       decoration:
                           const InputDecoration(labelText: 'Repeat every'),
                       items: const [
@@ -1038,7 +1038,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                             : null,
                   ),
                   DropdownButtonFormField<String>(
-                    value: accountId,
+                    initialValue: accountId,
                     decoration: const InputDecoration(labelText: 'Account'),
                     items: [
                       for (final account in _accounts)
@@ -1399,23 +1399,25 @@ class _PeopleScreenState extends State<PeopleScreen> {
     }
   }
 
-  double _balanceFor(String personId) {
-    var balance = 0.0;
+  int _balanceCentsFor(String personId) {
+    var balanceCents = 0;
     for (final item in _interactions.where(
       (interaction) => interaction['person_id'] == personId,
     )) {
-      final amount = _number(item['amount']);
+      final amountCents = (_number(item['amount']) * 100).round();
       switch (item['type']) {
         case 'owed_to_me':
         case 'payment_sent':
-          balance += amount;
+          balanceCents += amountCents;
         case 'payment_received':
         case 'i_owe':
-          balance -= amount;
+          balanceCents -= amountCents;
       }
     }
-    return balance;
+    return balanceCents;
   }
+
+  double _balanceFor(String personId) => _balanceCentsFor(personId) / 100;
 
   Future<void> _addPerson() async {
     var enteredName = '';
@@ -1459,11 +1461,11 @@ class _PeopleScreenState extends State<PeopleScreen> {
   Future<void> _addInteraction(
     Map<String, dynamic> person, {
     required bool payment,
-    required double balance,
+    required int balanceCents,
   }) async {
     var amountInput = '';
     var reasonInput = '';
-    var type = balance < 0 ? 'payment_sent' : 'payment_received';
+    var type = balanceCents < 0 ? 'payment_sent' : 'payment_received';
     if (!payment) type = 'owed_to_me';
     final fields = await showDialog<(double, String, String)>(
       context: context,
@@ -1481,7 +1483,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
               ),
               if (!payment)
                 DropdownButtonFormField<String>(
-                  value: type,
+                  initialValue: type,
                   decoration: const InputDecoration(labelText: 'Who owes?'),
                   items: const [
                     DropdownMenuItem(
@@ -1512,7 +1514,8 @@ class _PeopleScreenState extends State<PeopleScreen> {
             FilledButton(
               onPressed: () {
                 final amount = double.tryParse(amountInput) ?? 0;
-                if (amount <= 0) {
+                final amountCents = (amount * 100).round();
+                if (!amount.isFinite || amount <= 0 || amountCents <= 0) {
                   _showError('Enter an amount greater than zero.');
                   return;
                 }
@@ -1520,9 +1523,10 @@ class _PeopleScreenState extends State<PeopleScreen> {
                   _showError('Enter a reason for this IOU.');
                   return;
                 }
-                if (payment && (balance == 0 || amount > balance.abs())) {
+                if (payment &&
+                    (balanceCents == 0 || amountCents > balanceCents.abs())) {
                   _showError(
-                    balance == 0
+                    balanceCents == 0
                         ? 'There is no outstanding balance to pay.'
                         : 'Payment cannot exceed the outstanding balance.',
                   );
@@ -1666,7 +1670,9 @@ class _PeopleScreenState extends State<PeopleScreen> {
                     itemCount: _people.length,
                     itemBuilder: (context, index) {
                       final person = _people[index];
-                      final balance = _balanceFor(person['id'] as String);
+                      final balanceCents =
+                          _balanceCentsFor(person['id'] as String);
+                      final balance = balanceCents / 100;
                       return Card(
                         child: ListTile(
                           onTap: () => _showHistory(person),
@@ -1680,7 +1686,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                             onSelected: (action) => _addInteraction(
                               person,
                               payment: action == 'payment',
-                              balance: balance,
+                              balanceCents: balanceCents,
                             ),
                             itemBuilder: (context) => const [
                               PopupMenuItem(
@@ -1791,7 +1797,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: categoryId,
+                  initialValue: categoryId,
                   decoration: const InputDecoration(labelText: 'Category'),
                   items: [
                     for (final category in _categories)

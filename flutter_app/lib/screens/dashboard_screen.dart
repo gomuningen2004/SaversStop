@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../api/api_client.dart';
@@ -267,7 +267,7 @@ class _RecentTransactionIcon extends StatelessWidget {
             ? Colors.green.shade700
             : Colors.orange.shade800;
     return CircleAvatar(
-      backgroundColor: color.withOpacity(0.1),
+      backgroundColor: color.withValues(alpha: 0.1),
       child: Icon(
         isTransfer
             ? Icons.swap_horiz
