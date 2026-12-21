@@ -2,6 +2,10 @@
 
 SaversStop is a personal finance dashboard for tracking accounts, transactions, budgets, categories, savings goals, and debts. The existing React frontend remains available while a Flutter client is being built alongside it. Both clients use the FastAPI backend and the same Supabase data.
 
+**Android app:** [Download the latest SaversStop APK](./downloads/SaversStop-android.apk)
+
+This link works from GitHub after the APK has been committed and pushed.
+
 ## Features
 
 - **Dashboard:** Current funds across active accounts.
@@ -144,6 +148,20 @@ The Flutter app is in `flutter_app/` and does not replace or modify the React fr
 ### Download for Android
 
 [Download the SaversStop Android APK](./downloads/SaversStop-android.apk) (about 50 MB). This universal APK supports 32-bit ARM, 64-bit ARM, and x64 Android devices. Download it on your Android device, open the APK, and allow your browser or file manager to install unknown apps if prompted. The APK is signed with a development key for direct installation; it is not a Play Store release. iPhone and iPad require an iOS build distributed through Apple-compatible signing and installation.
+
+### Build a new Android APK
+
+From the repository root in Windows PowerShell, run:
+
+```powershell
+cd flutter_app
+flutter pub get
+flutter build apk --release
+cd ..
+Copy-Item flutter_app\build\app\outputs\flutter-apk\app-release.apk downloads\SaversStop-android.apk -Force
+```
+
+Flutter writes the build to `flutter_app/build/app/outputs/flutter-apk/app-release.apk`. The README download link points to `downloads/SaversStop-android.apk`, so copy each new build there, then commit and push both the APK and README to make it available from GitHub.
 
 The Flutter app uses the deployed Render API (`https://saversstop.onrender.com`) by default, so it can connect without the development PC running the backend. For local API development, run the Flutter web app with:
 
