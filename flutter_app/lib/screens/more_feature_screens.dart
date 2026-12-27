@@ -61,6 +61,26 @@ final _currencyFormat = NumberFormat.currency(
 
 String _money(num value) => _currencyFormat.format(value);
 
+int _compareDebtInteractions(
+  Map<String, dynamic> first,
+  Map<String, dynamic> second,
+) {
+  int compareDateDescending(Object? firstValue, Object? secondValue) {
+    final firstDate = DateTime.tryParse(firstValue?.toString() ?? '');
+    final secondDate = DateTime.tryParse(secondValue?.toString() ?? '');
+    if (firstDate == null) return secondDate == null ? 0 : 1;
+    if (secondDate == null) return -1;
+    return secondDate.compareTo(firstDate);
+  }
+
+  final interactionDateComparison = compareDateDescending(
+    first['interaction_date'],
+    second['interaction_date'],
+  );
+  if (interactionDateComparison != 0) return interactionDateComparison;
+  return compareDateDescending(first['created_at'], second['created_at']);
+}
+
 double _number(Object? value) {
   if (value is num) return value.toDouble();
   return double.tryParse(value?.toString() ?? '') ?? 0;
@@ -1465,9 +1485,10 @@ class _PeopleScreenState extends State<PeopleScreen> {
   }) async {
     var amountInput = '';
     var reasonInput = '';
+    var interactionDate = DateTime.now();
     var type = balanceCents < 0 ? 'payment_sent' : 'payment_received';
     if (!payment) type = 'owed_to_me';
-    final fields = await showDialog<(double, String, String)>(
+    final fields = await showDialog<(double, String, String, DateTime)>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, updateDialog) => AlertDialog(
@@ -1480,6 +1501,23 @@ class _PeopleScreenState extends State<PeopleScreen> {
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(labelText: 'Amount'),
                 onChanged: (value) => amountInput = value,
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Interaction date'),
+                subtitle: Text(DateFormat.yMMMd().format(interactionDate)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: () async {
+                  final selected = await showDatePicker(
+                    context: context,
+                    initialDate: interactionDate,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (selected != null) {
+                    updateDialog(() => interactionDate = selected);
+                  }
+                },
               ),
               if (!payment)
                 DropdownButtonFormField<String>(
@@ -1534,7 +1572,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
                 }
                 Navigator.pop(
                   context,
-                  (amount, type, reasonInput.trim()),
+                  (amount, type, reasonInput.trim(), interactionDate),
                 );
               },
               child: Text(payment ? 'Record' : 'Save'),
@@ -1550,7 +1588,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
         {
           'person_id': person['id'],
           'interaction_date':
-              '${DateFormat('yyyy-MM-dd').format(DateTime.now())}T00:00:00',
+              '${DateFormat('yyyy-MM-dd').format(fields.$4)}T00:00:00',
           'amount': fields.$1,
           'type': fields.$2,
           'reason': fields.$3.isEmpty
@@ -1569,7 +1607,8 @@ class _PeopleScreenState extends State<PeopleScreen> {
   void _showHistory(Map<String, dynamic> person) {
     final history = _interactions
         .where((item) => item['person_id'] == person['id'])
-        .toList();
+        .toList()
+      ..sort(_compareDebtInteractions);
     showModalBottomSheet<void>(
       context: context,
       builder: (context) => SafeArea(

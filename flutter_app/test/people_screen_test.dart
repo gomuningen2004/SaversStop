@@ -68,6 +68,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Record payment'));
     await tester.pumpAndSettle();
+    expect(find.text('Interaction date'), findsOneWidget);
+    await tester.tap(find.text('Interaction date'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DatePickerDialog),
+        matching: find.text('Cancel'),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '393.00');
     await tester.tap(find.widgetWithText(FilledButton, 'Record'));
     await tester.pumpAndSettle();
@@ -75,6 +86,13 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(recordedPayment?['amount'], 393);
     expect(recordedPayment?['type'], 'payment_received');
+    final now = DateTime.now();
+    expect(
+      recordedPayment?['interaction_date'],
+      '${now.year.toString().padLeft(4, '0')}-'
+      '${now.month.toString().padLeft(2, '0')}-'
+      '${now.day.toString().padLeft(2, '0')}T00:00:00',
+    );
     expect(
       find.text('Payment cannot exceed the outstanding balance.'),
       findsNothing,
@@ -145,5 +163,70 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Jordan'), findsOneWidget);
+  });
+
+  testWidgets('person history sorts by interaction date then creation date',
+      (tester) async {
+    final people = [
+      {
+        'id': 'person-1',
+        'name': 'Alex',
+        'active': true,
+        'created_at': '2026-01-01T00:00:00',
+      },
+    ];
+    final interactions = [
+      {
+        'person_id': 'person-1',
+        'amount': 10,
+        'type': 'owed_to_me',
+        'interaction_date': '2026-01-02T00:00:00',
+        'created_at': '2026-03-03T00:00:00',
+        'reason': 'Older interaction',
+      },
+      {
+        'person_id': 'person-1',
+        'amount': 10,
+        'type': 'owed_to_me',
+        'interaction_date': '2026-01-03T00:00:00',
+        'created_at': '2026-01-01T00:00:00',
+        'reason': 'Earlier creation',
+      },
+      {
+        'person_id': 'person-1',
+        'amount': 10,
+        'type': 'owed_to_me',
+        'interaction_date': '2026-01-03T00:00:00',
+        'created_at': '2026-01-02T00:00:00',
+        'reason': 'Later creation',
+      },
+    ];
+    final api = ApiClient(
+      httpClient: MockClient((request) async {
+        if (request.method == 'GET' && request.url.path == '/api/people') {
+          return http.Response(jsonEncode({'people': people}), 200);
+        }
+        if (request.method == 'GET' &&
+            request.url.path == '/api/debt-interactions') {
+          return http.Response(jsonEncode({'interactions': interactions}), 200);
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: PeopleScreen(api: api))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alex'));
+    await tester.pumpAndSettle();
+
+    final laterCreationY = tester.getTopLeft(find.text('Later creation')).dy;
+    final earlierCreationY = tester.getTopLeft(find.text('Earlier creation')).dy;
+    final olderInteractionY =
+        tester.getTopLeft(find.text('Older interaction')).dy;
+    expect(laterCreationY, lessThan(earlierCreationY));
+    expect(earlierCreationY, lessThan(olderInteractionY));
   });
 }
