@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:intl/intl.dart';
 
 import '../api/api_client.dart';
+import '../models/account.dart';
 import '../models/category.dart';
 import '../models/transaction.dart';
 
@@ -102,6 +103,40 @@ Widget _errorView(String message, VoidCallback retry) => Center(
       ),
     );
 
+int _featureGridColumns(double width) =>
+    width >= 1100 ? 3 : width >= 680 ? 2 : 1;
+
+Widget _responsiveFeatureList({
+  required double width,
+  required int itemCount,
+  required double itemExtent,
+  required String emptyMessage,
+  required IndexedWidgetBuilder itemBuilder,
+}) {
+  if (itemCount == 0) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        const SizedBox(height: 100),
+        Center(child: Text(emptyMessage)),
+      ],
+    );
+  }
+
+  return GridView.builder(
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.all(12),
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: _featureGridColumns(width),
+      mainAxisExtent: itemExtent,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 8,
+    ),
+    itemCount: itemCount,
+    itemBuilder: itemBuilder,
+  );
+}
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -138,9 +173,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -152,6 +190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<ThemeMode>(
                     initialValue: widget.themeMode,
+                        isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Theme',
                       border: OutlineInputBorder(),
@@ -191,7 +230,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-        ],
+            ],
+          ),
+        ),
       );
 }
 
@@ -280,42 +321,84 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('${now.year} overview',
-              style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          _SummaryCard(label: 'Income', amount: income, color: Colors.green),
-          _SummaryCard(label: 'Expenses', amount: expenses, color: Colors.red),
-          _SummaryCard(
-            label: 'Net savings',
-            amount: income - expenses,
-            color: Colors.blue,
-          ),
-          const SizedBox(height: 16),
-          Text('Spending by category',
-              style: Theme.of(context).textTheme.titleMedium),
-          if (rankedCategories.isEmpty)
-            const Card(
-              child:
-                  ListTile(title: Text('No categorized expenses this year.')),
-            )
-          else
-            for (final entry in rankedCategories)
-              Card(
-                child: ListTile(
-                  title: Text(
-                    _categories
-                            .where((category) => category.id == entry.key)
-                            .map((category) => category.name)
-                            .firstOrNull ??
-                        'Uncategorized',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const spacing = 12.0;
+          final width = constraints.maxWidth - 32;
+          final columns = _featureGridColumns(width);
+          final cardWidth = (width - spacing * (columns - 1)) / columns;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('${now.year} overview',
+                  style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  SizedBox(
+                    width: cardWidth,
+                    child: _SummaryCard(
+                      label: 'Income',
+                      amount: income,
+                      color: Colors.green,
+                    ),
                   ),
-                  trailing: Text(_money(entry.value)),
-                ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: _SummaryCard(
+                      label: 'Expenses',
+                      amount: expenses,
+                      color: Colors.red,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: _SummaryCard(
+                      label: 'Net savings',
+                      amount: income - expenses,
+                      color: Colors.blue,
+                    ),
+                  ),
+                ],
               ),
-        ],
+              const SizedBox(height: 16),
+              Text('Spending by category',
+                  style: Theme.of(context).textTheme.titleMedium),
+              if (rankedCategories.isEmpty)
+                const Card(
+                  child: ListTile(
+                    title: Text('No categorized expenses this year.'),
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: [
+                    for (final entry in rankedCategories)
+                      SizedBox(
+                        width: cardWidth,
+                        child: Card(
+                          child: ListTile(
+                            title: Text(
+                              _categories
+                                      .where(
+                                          (category) => category.id == entry.key)
+                                      .map((category) => category.name)
+                                      .firstOrNull ??
+                                  'Uncategorized',
+                            ),
+                            trailing: Text(_money(entry.value)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -374,56 +457,124 @@ class _ForecastScreenState extends State<ForecastScreen> {
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _SummaryCard(
-            label: 'Current balance',
-            amount: _number(data['current_balance']),
-            color: Colors.blue,
-          ),
-          _SummaryCard(
-            label: 'End-of-month estimate',
-            amount: _number(data['end_of_month_forecast']),
-            color: Colors.green,
-          ),
-          _SummaryCard(
-            label: 'Average monthly income',
-            amount: _number(data['historical_monthly_income']),
-            color: Colors.teal,
-          ),
-          _SummaryCard(
-            label: 'Average monthly spending',
-            amount: _number(data['historical_monthly_spending']),
-            color: Colors.orange,
-          ),
-          const SizedBox(height: 12),
-          Text('Next 3 months', style: Theme.of(context).textTheme.titleMedium),
-          for (final month in months)
-            Card(
-              child: ListTile(
-                title: Text(month['label']?.toString() ?? 'Forecast month'),
-                subtitle: Text(
-                  'Income ${_money(_number(month['expected_income']))}  •  '
-                  'Expenses ${_money(_number(month['expected_expenses']))}',
-                ),
-                trailing: Text(
-                  _money(_number(month['ending_balance'])),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const spacing = 12.0;
+          final width = constraints.maxWidth - 32;
+          final columns = _featureGridColumns(width);
+          final cardWidth = (width - spacing * (columns - 1)) / columns;
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  SizedBox(
+                    width: cardWidth,
+                    child: _SummaryCard(
+                      label: 'Current balance',
+                      amount: _number(data['current_balance']),
+                      color: Colors.blue,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: _SummaryCard(
+                      label: 'End-of-month estimate',
+                      amount: _number(data['end_of_month_forecast']),
+                      color: Colors.green,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: _SummaryCard(
+                      label: 'Average monthly income',
+                      amount: _number(data['historical_monthly_income']),
+                      color: Colors.teal,
+                    ),
+                  ),
+                  SizedBox(
+                    width: cardWidth,
+                    child: _SummaryCard(
+                      label: 'Average monthly spending',
+                      amount: _number(data['historical_monthly_spending']),
+                      color: Colors.orange,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          if ((data['methodology'] as String?)?.isNotEmpty ?? false)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(data['methodology'] as String),
+              const SizedBox(height: 12),
+              Text(
+                'Next 3 months',
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-            ),
-        ],
+              Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (final month in months)
+                    SizedBox(
+                      width: cardWidth,
+                      child: Card(
+                        child: ListTile(
+                          title: Text(
+                            month['label']?.toString() ?? 'Forecast month',
+                          ),
+                          subtitle: Text(
+                            'Income ${_money(_number(month['expected_income']))}  •  '
+                            'Expenses ${_money(_number(month['expected_expenses']))}',
+                          ),
+                          trailing: Text(
+                            _money(_number(month['ending_balance'])),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if ((data['methodology'] as String?)?.isNotEmpty ?? false)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(data['methodology'] as String),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
+}
+
+class _CategoryAccountFlow {
+  _CategoryAccountFlow({
+    required this.accountId,
+    required this.accountName,
+  });
+
+  final String accountId;
+  final String accountName;
+  double moneyIn = 0;
+  double moneyOut = 0;
+
+  double get total => moneyIn + moneyOut;
+}
+
+class _CategoryFlow {
+  const _CategoryFlow({
+    required this.category,
+    required this.moneyIn,
+    required this.moneyOut,
+    required this.accounts,
+  });
+
+  final Category category;
+  final double moneyIn;
+  final double moneyOut;
+  final List<_CategoryAccountFlow> accounts;
 }
 
 class CategoriesScreen extends StatefulWidget {
@@ -439,8 +590,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   bool _loading = true;
   String? _error;
   List<Category> _categories = [];
+  List<Account> _accounts = [];
+  List<Transaction> _transactions = [];
   Set<String> _usedCategories = {};
   String _search = '';
+  String _period = 'this-month';
+  String _selectedAccount = 'all';
+  String _selectedCategory = 'all';
+  DateTimeRange? _customRange;
 
   @override
   void initState() {
@@ -457,20 +614,39 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       final responses = await Future.wait([
         widget.api.getJson('/api/categories'),
         widget.api.getJson('/api/transactions'),
+        widget.api.getJson('/api/accounts'),
       ]);
       final categories = (responses[0]['categories'] as List<dynamic>)
           .map((item) => Category.fromJson(item as Map<String, dynamic>))
           .toList();
-      final transactions = responses[1]['transactions'] as List<dynamic>;
+      final transactions = (responses[1]['transactions'] as List<dynamic>)
+          .map((item) => Transaction.fromJson(item as Map<String, dynamic>))
+          .toList();
+      final accounts = (responses[2]['accounts'] as List<dynamic>)
+          .map((item) => Account.fromJson(item as Map<String, dynamic>))
+          .where((account) => account.active)
+          .toList();
       final used = transactions
-          .whereType<Map<String, dynamic>>()
-          .map((item) => item['category_id'])
+          .map((transaction) => transaction.categoryId)
           .whereType<String>()
           .toSet();
       if (!mounted) return;
       setState(() {
         _categories = categories;
+        _accounts = accounts;
+        _transactions = transactions;
         _usedCategories = used;
+        if (_selectedAccount != 'all' &&
+            !accounts.any((account) => account.id == _selectedAccount)) {
+          _selectedAccount = 'all';
+        }
+        if (_selectedCategory != 'all' &&
+            !categories.any(
+              (category) =>
+                  category.active && category.id == _selectedCategory,
+            )) {
+          _selectedCategory = 'all';
+        }
         _loading = false;
       });
     } on Object catch (error) {
@@ -481,6 +657,226 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       });
     }
   }
+
+  DateTimeRange? _dateRange() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    switch (_period) {
+      case 'today':
+        return DateTimeRange(start: today, end: today);
+      case 'this-week':
+        final start = today.subtract(Duration(days: today.weekday - 1));
+        return DateTimeRange(start: start, end: today);
+      case 'this-month':
+        return DateTimeRange(
+          start: DateTime(now.year, now.month),
+          end: today,
+        );
+      case 'last-month':
+        return DateTimeRange(
+          start: DateTime(now.year, now.month - 1),
+          end: DateTime(now.year, now.month, 0),
+        );
+      case 'this-year':
+        return DateTimeRange(start: DateTime(now.year), end: today);
+      case 'last-year':
+        return DateTimeRange(
+          start: DateTime(now.year - 1),
+          end: DateTime(now.year - 1, 12, 31),
+        );
+      case 'custom':
+        return _customRange;
+      case 'all-time':
+        return null;
+      default:
+        return null;
+    }
+  }
+
+  List<_CategoryFlow> _categoryFlows() {
+    final dateRange = _dateRange();
+    final accountNames = {
+      for (final account in _accounts) account.id: account.name,
+    };
+    final totals = <String, Map<String, _CategoryAccountFlow>>{};
+    for (final transaction in _transactions) {
+      final categoryId = transaction.categoryId;
+      if (transaction.transferId != null ||
+          categoryId == null ||
+          (_selectedAccount != 'all' &&
+              transaction.accountId != _selectedAccount) ||
+          (_selectedCategory != 'all' &&
+              categoryId != _selectedCategory) ||
+          (transaction.type != 'received' && transaction.type != 'sent')) {
+        continue;
+      }
+      if (dateRange != null) {
+        final value = transaction.transactionDate.toLocal();
+        final day = DateTime(value.year, value.month, value.day);
+        if (day.isBefore(dateRange.start) || day.isAfter(dateRange.end)) {
+          continue;
+        }
+      }
+
+      final accountFlows = totals.putIfAbsent(categoryId, () => {});
+      final accountFlow = accountFlows.putIfAbsent(
+        transaction.accountId,
+        () => _CategoryAccountFlow(
+          accountId: transaction.accountId,
+          accountName: accountNames[transaction.accountId] ?? 'Unknown account',
+        ),
+      );
+      if (transaction.type == 'received') {
+        accountFlow.moneyIn += transaction.amount;
+      } else {
+        accountFlow.moneyOut += transaction.amount;
+      }
+    }
+
+    return _categories
+        .map((category) {
+          final accountFlows =
+              (totals[category.id]?.values.toList() ?? [])
+                ..sort((first, second) => second.total.compareTo(first.total));
+          return _CategoryFlow(
+            category: category,
+            moneyIn: accountFlows.fold<double>(
+              0,
+              (total, account) => total + account.moneyIn,
+            ),
+            moneyOut: accountFlows.fold<double>(
+              0,
+              (total, account) => total + account.moneyOut,
+            ),
+            accounts: accountFlows,
+          );
+        })
+        .where((flow) => flow.moneyIn > 0 || flow.moneyOut > 0)
+        .toList()
+      ..sort(
+        (first, second) =>
+            (second.moneyIn + second.moneyOut)
+                .compareTo(first.moneyIn + first.moneyOut),
+      );
+  }
+
+  Future<void> _pickCustomRange() async {
+    final selected = await showDateRangePicker(
+      context: context,
+      initialDateRange: _customRange,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
+    if (selected != null) {
+      setState(() {
+        _period = 'custom';
+        _customRange = selected;
+      });
+    }
+  }
+
+  Widget _flowCard(_CategoryFlow flow) => Card(
+        key: ValueKey('category-flow-${flow.category.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      flow.category.name,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  _CategoryFlowValue(
+                    label: 'IN',
+                    value: flow.moneyIn,
+                    color: Colors.green,
+                  ),
+                  const SizedBox(width: 12),
+                  _CategoryFlowValue(
+                    label: 'OUT',
+                    value: flow.moneyOut,
+                    color: Colors.red,
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'ACCOUNT',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 92,
+                    child: Text(
+                      'IN',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.green.shade700,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 92,
+                    child: Text(
+                      'OUT',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.red.shade700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              for (final account in flow.accounts)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          account.accountName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 92,
+                        child: Text(
+                          _money(account.moneyIn),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: Colors.green.shade700,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 92,
+                        child: Text(
+                          _money(account.moneyOut),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: Colors.red.shade700,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -493,79 +889,389 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               category.name.toLowerCase().contains(_search.toLowerCase()),
         )
         .toList();
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-          child: Row(
+    final flows = _categoryFlows();
+    final totalMoneyIn = flows.fold<double>(
+      0,
+      (total, flow) => total + flow.moneyIn,
+    );
+    final totalMoneyOut = flows.fold<double>(
+      0,
+      (total, flow) => total + flow.moneyOut,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final contentWidth = constraints.maxWidth - 40;
+        final columns = contentWidth >= 1100
+            ? 3
+            : contentWidth >= 680
+                ? 2
+                : 1;
+        const spacing = 12.0;
+        final cardWidth =
+            (contentWidth - spacing * (columns - 1)) / columns;
+        final isTablet = contentWidth >= 680;
+        final filtersWide = contentWidth >= 760;
+
+        return RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
             children: [
-              Expanded(
-                child: TextField(
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Search categories',
-                    border: OutlineInputBorder(),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Categories',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'See income and expenses by category and account.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
                   ),
-                  onChanged: (value) => setState(() => _search = value.trim()),
+                  IconButton(
+                    tooltip: 'Add category',
+                    onPressed: () => _editCategory(),
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Filters',
+                          style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 12),
+                      if (filtersWide)
+                        Row(
+                          children: [
+                            Expanded(child: _periodFilter()),
+                            const SizedBox(width: 12),
+                            Expanded(child: _accountFilter()),
+                            const SizedBox(width: 12),
+                            Expanded(child: _categoryFilter()),
+                          ],
+                        )
+                      else ...[
+                        _periodFilter(),
+                        const SizedBox(height: 12),
+                        _accountFilter(),
+                        const SizedBox(height: 12),
+                        _categoryFilter(),
+                      ],
+                      if (_period == 'custom') ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _pickCustomRange,
+                          icon: const Icon(Icons.date_range),
+                          label: Text(
+                            _customRange == null
+                                ? 'Choose date range'
+                                : '${DateFormat.yMMMd().format(_customRange!.start)} – '
+                                    '${DateFormat.yMMMd().format(_customRange!.end)}',
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Add category',
-                onPressed: () => _editCategory(),
-                icon: const Icon(Icons.add_circle_outline),
+              const SizedBox(height: 16),
+              if (isTablet)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _CategoryTotalCard(
+                        label: 'Money in',
+                        amount: totalMoneyIn,
+                        color: Colors.green,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _CategoryTotalCard(
+                        label: 'Money out',
+                        amount: totalMoneyOut,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                _CategoryTotalCard(
+                  label: 'Money in',
+                  amount: totalMoneyIn,
+                  color: Colors.green,
+                ),
+                _CategoryTotalCard(
+                  label: 'Money out',
+                  amount: totalMoneyOut,
+                  color: Colors.red,
+                ),
+              ],
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'In and out by category',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 4),
+                        const Text('Each category is split by account.'),
+                      ],
+                    ),
+                  ),
+                  Text('${flows.length} categories'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (flows.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text(
+                      'No categorized income or expenses found. Try changing your filters.',
+                    ),
+                  ),
+                )
+              else
+                Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: [
+                    for (final flow in flows)
+                      SizedBox(
+                        width: cardWidth,
+                        child: _flowCard(flow),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 28),
+              Text(
+                'Manage categories',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Search categories',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onChanged: (value) =>
+                          setState(() => _search = value.trim()),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  FilledButton.icon(
+                    onPressed: () => _editCategory(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (categories.isEmpty)
+                const Card(
+                  child: ListTile(title: Text('No categories found.')),
+                )
+              else
+                Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: [
+                    for (final category in categories)
+                      SizedBox(
+                        width: cardWidth,
+                        child: Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.category_outlined),
+                            title: Text(category.name),
+                            subtitle: Text(
+                              _usedCategories.contains(category.id)
+                                  ? 'Used in transactions'
+                                  : 'Not used yet',
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (action) {
+                                if (action == 'edit') {
+                                  _editCategory(category);
+                                } else {
+                                  _deleteCategory(category);
+                                }
+                              },
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Text('Edit'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _periodFilter() => DropdownButtonFormField<String>(
+        initialValue: _period,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Period',
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+        items: const [
+          DropdownMenuItem(value: 'today', child: Text('Today')),
+          DropdownMenuItem(value: 'this-week', child: Text('This week')),
+          DropdownMenuItem(value: 'this-month', child: Text('This month')),
+          DropdownMenuItem(value: 'last-month', child: Text('Last month')),
+          DropdownMenuItem(value: 'this-year', child: Text('This year')),
+          DropdownMenuItem(value: 'last-year', child: Text('Last year')),
+          DropdownMenuItem(value: 'all-time', child: Text('All time')),
+          DropdownMenuItem(value: 'custom', child: Text('Custom range')),
+        ],
+        onChanged: (value) {
+          if (value != null) setState(() => _period = value);
+        },
+      );
+
+  Widget _accountFilter() => DropdownButtonFormField<String>(
+        initialValue: _selectedAccount,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Account',
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+        items: [
+          const DropdownMenuItem(value: 'all', child: Text('All accounts')),
+          for (final account in _accounts)
+            DropdownMenuItem(
+              value: account.id,
+              child: Text(account.name, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (value) {
+          if (value != null) setState(() => _selectedAccount = value);
+        },
+      );
+
+  Widget _categoryFilter() => DropdownButtonFormField<String>(
+        initialValue: _selectedCategory,
+        isExpanded: true,
+        decoration: const InputDecoration(
+          labelText: 'Category',
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+        items: [
+          const DropdownMenuItem(
+            value: 'all',
+            child: Text('All categories'),
+          ),
+          for (final category in _categories.where((item) => item.active))
+            DropdownMenuItem(
+              value: category.id,
+              child: Text(category.name, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (value) {
+          if (value != null) setState(() => _selectedCategory = value);
+        },
+      );
+}
+
+class _CategoryTotalCard extends StatelessWidget {
+  const _CategoryTotalCard({
+    required this.label,
+    required this.amount,
+    required this.color,
+  });
+
+  final String label;
+  final double amount;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label),
+              const SizedBox(height: 8),
+              Text(
+                _money(amount),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
             ],
           ),
         ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: categories.isEmpty
-                ? ListView(
-                    children: const [
-                      SizedBox(height: 120),
-                      Center(child: Text('No categories found.')),
-                    ],
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: categories.length,
-                    itemBuilder: (context, index) {
-                      final category = categories[index];
-                      return Card(
-                        child: ListTile(
-                          leading: const Icon(Icons.category_outlined),
-                          title: Text(category.name),
-                          subtitle: Text(
-                            _usedCategories.contains(category.id)
-                                ? 'Used in transactions'
-                                : 'Not used yet',
-                          ),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (action) {
-                              if (action == 'edit') {
-                                _editCategory(category);
-                              } else {
-                                _deleteCategory(category);
-                              }
-                            },
-                            itemBuilder: (context) => const [
-                              PopupMenuItem(value: 'edit', child: Text('Edit')),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text('Delete'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+      );
+}
+
+class _CategoryFlowValue extends StatelessWidget {
+  const _CategoryFlowValue({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final double value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 10)),
+          Text(
+            _money(value),
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
           ),
-        ),
-      ],
-    );
-  }
+        ],
+      );
 }
 
 class RecurringTransactionsScreen extends StatefulWidget {
@@ -891,60 +1597,58 @@ class _RecurringTransactionsScreenState
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
-            child: _schedules.isEmpty
-                ? ListView(
-                    children: const [
-                      SizedBox(height: 100),
-                      Center(child: Text('No recurring transactions yet.')),
-                    ],
-                  )
-                : ListView.builder(
-                    itemCount: _schedules.length,
-                    itemBuilder: (context, index) {
-                      final schedule = _schedules[index];
-                      final account = _accounts
-                          .where((item) => item['id'] == schedule['account_id'])
-                          .map((item) => item['name'])
-                          .firstOrNull;
-                      return Card(
-                        child: ListTile(
-                          title: Text(schedule['reason'] as String? ?? ''),
-                          subtitle: Text(
-                            '${schedule['type']} • ${schedule['interval_count']} '
-                            '${schedule['interval_unit']} • Due '
-                            '${schedule['next_due_date']}'
-                            '${account == null ? '' : ' • $account'}',
+            child: LayoutBuilder(
+              builder: (context, constraints) => _responsiveFeatureList(
+                width: constraints.maxWidth,
+                itemCount: _schedules.length,
+                itemExtent: 140,
+                emptyMessage: 'No recurring transactions yet.',
+                itemBuilder: (context, index) {
+                  final schedule = _schedules[index];
+                  final account = _accounts
+                      .where((item) => item['id'] == schedule['account_id'])
+                      .map((item) => item['name'])
+                      .firstOrNull;
+                  return Card(
+                    child: ListTile(
+                      title: Text(schedule['reason'] as String? ?? ''),
+                      subtitle: Text(
+                        '${schedule['type']} • ${schedule['interval_count']} '
+                        '${schedule['interval_unit']} • Due '
+                        '${schedule['next_due_date']}'
+                        '${account == null ? '' : ' • $account'}',
+                      ),
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (action) {
+                          if (action == 'record') {
+                            _record(schedule);
+                          } else if (action == 'edit') {
+                            _editSchedule(schedule);
+                          } else {
+                            _delete(schedule);
+                          }
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(
+                            value: 'record',
+                            child: Text('Record now'),
                           ),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (action) {
-                              if (action == 'record') {
-                                _record(schedule);
-                              } else if (action == 'edit') {
-                                _editSchedule(schedule);
-                              } else {
-                                _delete(schedule);
-                              }
-                            },
-                            itemBuilder: (context) => const [
-                              PopupMenuItem(
-                                value: 'record',
-                                child: Text('Record now'),
-                              ),
-                              PopupMenuItem(
-                                value: 'edit',
-                                child: Text('Edit'),
-                              ),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text('Delete'),
-                              ),
-                            ],
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Edit'),
                           ),
-                          leading: Text(_money(_number(schedule['amount']))),
-                        ),
-                      );
-                    },
-                  ),
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Delete'),
+                          ),
+                        ],
+                      ),
+                      leading: Text(_money(_number(schedule['amount']))),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ],
@@ -1220,62 +1924,60 @@ class _GoalsScreenState extends State<GoalsScreen> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
-            child: _goals.isEmpty
-                ? ListView(
-                    children: const [
-                      SizedBox(height: 100),
-                      Center(child: Text('No savings goals yet.')),
-                    ],
-                  )
-                : ListView.builder(
-                    itemCount: _goals.length,
-                    itemBuilder: (context, index) {
-                      final goal = _goals[index];
-                      final saved = _number(goal['saved_amount']);
-                      final target = _number(goal['target_amount']);
-                      final progress = target <= 0
-                          ? 0.0
-                          : (saved / target).clamp(0, 1).toDouble();
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(goal['name'] as String? ?? ''),
-                                subtitle: Text(
-                                  '${_money(saved)} of ${_money(target)} • '
-                                  'Target ${goal['target_date']}',
+            child: LayoutBuilder(
+              builder: (context, constraints) => _responsiveFeatureList(
+                width: constraints.maxWidth,
+                itemCount: _goals.length,
+                itemExtent: 180,
+                emptyMessage: 'No savings goals yet.',
+                itemBuilder: (context, index) {
+                  final goal = _goals[index];
+                  final saved = _number(goal['saved_amount']);
+                  final target = _number(goal['target_amount']);
+                  final progress = target <= 0
+                      ? 0.0
+                      : (saved / target).clamp(0, 1).toDouble();
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(goal['name'] as String? ?? ''),
+                            subtitle: Text(
+                              '${_money(saved)} of ${_money(target)} • '
+                              'Target ${goal['target_date']}',
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (action) {
+                                if (action == 'contribute') {
+                                  _contribute(goal);
+                                } else {
+                                  _delete(goal);
+                                }
+                              },
+                              itemBuilder: (context) => const [
+                                PopupMenuItem(
+                                  value: 'contribute',
+                                  child: Text('Add contribution'),
                                 ),
-                                trailing: PopupMenuButton<String>(
-                                  onSelected: (action) {
-                                    if (action == 'contribute') {
-                                      _contribute(goal);
-                                    } else {
-                                      _delete(goal);
-                                    }
-                                  },
-                                  itemBuilder: (context) => const [
-                                    PopupMenuItem(
-                                      value: 'contribute',
-                                      child: Text('Add contribution'),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text('Delete goal'),
-                                    ),
-                                  ],
+                                PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Delete goal'),
                                 ),
-                              ),
-                              LinearProgressIndicator(value: progress),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                          LinearProgressIndicator(value: progress),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ],
@@ -1604,6 +2306,38 @@ class _PeopleScreenState extends State<PeopleScreen> {
     }
   }
 
+  ListTile _historyTile(Map<String, dynamic> entry) {
+    final type = entry['type'] as String;
+    final interactionDate = entry['interaction_date']?.toString() ?? '';
+    final parsedDate = DateTime.tryParse(interactionDate);
+    final dateLabel = parsedDate == null
+        ? interactionDate.split('T').first
+        : DateFormat.yMMMd().format(parsedDate);
+    final reason = entry['reason'] as String?;
+    final title = reason == null || reason.trim().isEmpty
+        ? switch (type) {
+            'owed_to_me' => 'They owe me',
+            'i_owe' => 'I owe them',
+            'payment_received' => 'Payment received',
+            'payment_sent' => 'Payment sent',
+            _ => 'Interaction',
+          }
+        : reason;
+
+    return ListTile(
+      leading: switch (type) {
+        'payment_received' || 'payment_sent' =>
+          const Icon(Icons.payments_outlined),
+        'i_owe' => const Icon(Icons.call_made, color: Colors.red),
+        'owed_to_me' => const Icon(Icons.call_received, color: Colors.green),
+        _ => null,
+      },
+      title: Text(title),
+      subtitle: Text(dateLabel),
+      trailing: Text(_money(_number(entry['amount']))),
+    );
+  }
+
   void _showHistory(Map<String, dynamic> person) {
     final history = _interactions
         .where((item) => item['person_id'] == person['id'])
@@ -1623,14 +2357,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
             if (history.isEmpty)
               const ListTile(title: Text('No interactions yet.')),
             for (final entry in history)
-              ListTile(
-                title:
-                    Text(entry['reason'] as String? ?? entry['type'] as String),
-                subtitle: Text(
-                  '${entry['type']} • ${entry['interaction_date']}',
-                ),
-                trailing: Text(_money(_number(entry['amount']))),
-              ),
+              _historyTile(entry),
           ],
         ),
       ),
@@ -1658,55 +2385,60 @@ class _PeopleScreenState extends State<PeopleScreen> {
       (sum, p) =>
           sum + (-_balanceFor(p['id'] as String)).clamp(0, double.infinity),
     );
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: Card(
-            child: Column(
-              children: [
-                _PeopleSummaryLine(
-                  label: 'Net position',
-                  amount: net,
-                  color: Colors.blue,
-                ),
-                _PeopleSummaryLine(
-                  label: 'Receivable',
-                  amount: receivable,
-                  color: Colors.green,
-                ),
-                _PeopleSummaryLine(
-                  label: 'Payable',
-                  amount: payable,
-                  color: Colors.red,
-                ),
-              ],
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final summaryLines = [
+          _PeopleSummaryLine(
+            label: 'Net position',
+            amount: net,
+            color: Colors.blue,
           ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: FilledButton.icon(
-              onPressed: _addPerson,
-              icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Add person'),
-            ),
+          _PeopleSummaryLine(
+            label: 'Receivable',
+            amount: receivable,
+            color: Colors.green,
           ),
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: _people.isEmpty
-                ? ListView(
-                    children: const [
-                      SizedBox(height: 100),
-                      Center(child: Text('No people added yet.')),
-                    ],
-                  )
-                : ListView.builder(
+          _PeopleSummaryLine(
+            label: 'Payable',
+            amount: payable,
+            color: Colors.red,
+          ),
+        ];
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: Card(
+                child: constraints.maxWidth >= 680
+                    ? Row(
+                        children: [
+                          for (final line in summaryLines)
+                            Expanded(child: line),
+                        ],
+                      )
+                    : Column(children: summaryLines),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: FilledButton.icon(
+                  onPressed: _addPerson,
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: const Text('Add person'),
+                ),
+              ),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => _responsiveFeatureList(
+                    width: constraints.maxWidth,
                     itemCount: _people.length,
+                    itemExtent: 100,
+                    emptyMessage: 'No people added yet.',
                     itemBuilder: (context, index) {
                       final person = _people[index];
                       final balanceCents =
@@ -1742,9 +2474,12 @@ class _PeopleScreenState extends State<PeopleScreen> {
                       );
                     },
                   ),
-          ),
-        ),
-      ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1945,63 +2680,60 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: _load,
-            child: budgets.isEmpty
-                ? ListView(
-                    children: const [
-                      SizedBox(height: 100),
-                      Center(child: Text('No budgets for this month.')),
-                    ],
-                  )
-                : ListView.builder(
-                    itemCount: budgets.length,
-                    itemBuilder: (context, index) {
-                      final budget = budgets[index];
-                      final category = _categories
-                          .where((item) => item.id == budget['category_id'])
-                          .firstOrNull;
-                      final spent = _transactions
-                          .where((item) =>
-                              item.type == 'sent' &&
-                              item.transferId == null &&
-                              item.categoryId == budget['category_id'] &&
-                              DateFormat('yyyy-MM')
-                                      .format(item.transactionDate) ==
-                                  _month)
-                          .fold<double>(
-                            0,
-                            (total, item) => total + item.amount,
-                          );
-                      final limit = _number(budget['amount']);
-                      final progress = limit <= 0
-                          ? 0.0
-                          : (spent / limit).clamp(0, 1).toDouble();
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            children: [
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(category?.name ?? 'Category'),
-                                subtitle: Text(
-                                  '${_money(spent)} spent of ${_money(limit)}',
-                                ),
-                                trailing: IconButton(
-                                  tooltip: 'Delete budget',
-                                  onPressed: () => _deleteBudget(budget),
-                                  icon: const Icon(Icons.delete_outline),
-                                ),
-                              ),
-                              LinearProgressIndicator(
-                                value: progress,
-                                color: spent > limit ? Colors.red : null,
-                              ),
-                            ],
-                          ),
-                        ),
+            child: LayoutBuilder(
+              builder: (context, constraints) => _responsiveFeatureList(
+                width: constraints.maxWidth,
+                itemCount: budgets.length,
+                itemExtent: 165,
+                emptyMessage: 'No budgets for this month.',
+                itemBuilder: (context, index) {
+                  final budget = budgets[index];
+                  final category = _categories
+                      .where((item) => item.id == budget['category_id'])
+                      .firstOrNull;
+                  final spent = _transactions
+                      .where((item) =>
+                          item.type == 'sent' &&
+                          item.transferId == null &&
+                          item.categoryId == budget['category_id'] &&
+                          DateFormat('yyyy-MM').format(item.transactionDate) ==
+                              _month)
+                      .fold<double>(
+                        0,
+                        (total, item) => total + item.amount,
                       );
-                    },
-                  ),
+                  final limit = _number(budget['amount']);
+                  final progress = limit <= 0
+                      ? 0.0
+                      : (spent / limit).clamp(0, 1).toDouble();
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(category?.name ?? 'Category'),
+                            subtitle: Text(
+                              '${_money(spent)} spent of ${_money(limit)}',
+                            ),
+                            trailing: IconButton(
+                              tooltip: 'Delete budget',
+                              onPressed: () => _deleteBudget(budget),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ),
+                          LinearProgressIndicator(
+                            value: progress,
+                            color: spent > limit ? Colors.red : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ],

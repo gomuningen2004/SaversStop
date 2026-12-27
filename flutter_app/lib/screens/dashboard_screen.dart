@@ -135,107 +135,137 @@ class _DashboardScreenState extends State<DashboardScreen> {
               )
             : RefreshIndicator(
                 onRefresh: _loadDashboard,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                  children: [
-                    Text(
-                      'Your money',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Balances across your active accounts.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 20),
-                    _BalanceCard(
-                      balance: _netBalance,
-                      accountCount: _accounts.length,
-                    ),
-                    const SizedBox(height: 28),
-                    _SectionHeading(
-                      title: 'Accounts',
-                      trailing: '${_accounts.length}',
-                    ),
-                    const SizedBox(height: 10),
-                    if (_accounts.isEmpty)
-                      const _EmptySection(message: 'No active accounts yet.')
-                    else
-                      ..._accounts.map(
-                        (account) => Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: const CircleAvatar(
-                              child: Icon(Icons.account_balance_wallet),
-                            ),
-                            title: Text(account.name),
-                            subtitle: account.classification == null
-                                ? null
-                                : Text(account.classification!),
-                            trailing: Text(
-                              _currencyFormat.format(account.currentBalance),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 800;
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                      children: [
+                        Text(
+                          'Your money',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                      ),
-                    const SizedBox(height: 24),
-                    const _SectionHeading(title: 'Recent transactions'),
-                    const SizedBox(height: 10),
-                    if (_transactions.isEmpty)
-                      const _EmptySection(
-                        message: 'No transactions have been recorded yet.',
-                      )
-                    else
-                      ..._transactions.map(
-                        (entry) => Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            leading: _RecentTransactionIcon(
-                              transaction: entry.transaction,
-                              isTransfer: entry.isTransfer,
-                            ),
-                            title: Text(
-                              entry.isTransfer
-                                  ? '${_accountName(entry.transaction.accountId)} '
-                                      '→ ${_accountName(entry.transferIn!.accountId)}'
-                                  : entry.transaction.reason?.isNotEmpty == true
-                                      ? entry.transaction.reason!
-                                      : 'Transaction',
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            subtitle: Text(
-                              '${entry.isTransfer ? 'Self transfer · ' : ''}'
-                              '${_dateFormat.format(entry.transaction.transactionDate.toLocal())}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            trailing: Text(
-                              '${entry.isTransfer ? '' : entry.transaction.type == 'received' ? '+' : '-'}'
-                              '${_currencyFormat.format(entry.transaction.amount)}',
-                              style: TextStyle(
-                                color: entry.isTransfer
-                                    ? Theme.of(context).colorScheme.onSurface
-                                    : entry.transaction.type == 'received'
-                                        ? Colors.green.shade700
-                                        : Colors.orange.shade800,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Balances across your active accounts.',
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
-                      ),
-                  ],
+                        const SizedBox(height: 20),
+                        _BalanceCard(
+                          balance: _netBalance,
+                          accountCount: _accounts.length,
+                        ),
+                        const SizedBox(height: 28),
+                        if (isWide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: _accountsSection(context)),
+                              const SizedBox(width: 24),
+                              Expanded(
+                                child: _recentTransactionsSection(context),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          _accountsSection(context),
+                          const SizedBox(height: 24),
+                          _recentTransactionsSection(context),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               );
   }
+
+  Widget _accountsSection(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionHeading(
+            title: 'Accounts',
+            trailing: '${_accounts.length}',
+          ),
+          const SizedBox(height: 10),
+          if (_accounts.isEmpty)
+            const _EmptySection(message: 'No active accounts yet.')
+          else
+            ..._accounts.map(
+              (account) => Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.account_balance_wallet),
+                  ),
+                  title: Text(account.name),
+                  subtitle: account.classification == null
+                      ? null
+                      : Text(account.classification!),
+                  trailing: Text(
+                    _currencyFormat.format(account.currentBalance),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+
+  Widget _recentTransactionsSection(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SectionHeading(title: 'Recent transactions'),
+          const SizedBox(height: 10),
+          if (_transactions.isEmpty)
+            const _EmptySection(
+              message: 'No transactions have been recorded yet.',
+            )
+          else
+            ..._transactions.map(
+              (entry) => Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  leading: _RecentTransactionIcon(
+                    transaction: entry.transaction,
+                    isTransfer: entry.isTransfer,
+                  ),
+                  title: Text(
+                    entry.isTransfer
+                        ? '${_accountName(entry.transaction.accountId)} '
+                            '→ ${_accountName(entry.transferIn!.accountId)}'
+                        : entry.transaction.reason?.isNotEmpty == true
+                            ? entry.transaction.reason!
+                            : 'Transaction',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  subtitle: Text(
+                    '${entry.isTransfer ? 'Self transfer · ' : ''}'
+                    '${_dateFormat.format(entry.transaction.transactionDate.toLocal())}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  trailing: Text(
+                    '${entry.isTransfer ? '' : entry.transaction.type == 'received' ? '+' : '-'}'
+                    '${_currencyFormat.format(entry.transaction.amount)}',
+                    style: TextStyle(
+                      color: entry.isTransfer
+                          ? Theme.of(context).colorScheme.onSurface
+                          : entry.transaction.type == 'received'
+                              ? Colors.green.shade700
+                              : Colors.orange.shade800,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
 }
 
 class _RecentTransaction {
@@ -332,14 +362,20 @@ class _SectionHeading extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
+        Expanded(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
         ),
         if (trailing != null)
-          Text(trailing!, style: Theme.of(context).textTheme.bodyMedium),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(trailing!, style: Theme.of(context).textTheme.bodyMedium),
+              ),
       ],
     );
   }

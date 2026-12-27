@@ -8,9 +8,58 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  testWidgets('tablet layout uses a navigation rail', (tester) async {
+    tester.view.physicalSize = const Size(900, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = ApiClient(
+      httpClient: MockClient((request) async {
+        final response = switch (request.url.path) {
+          '/api/accounts' => {'accounts': []},
+          '/api/transactions' => {'transactions': []},
+          '/api/categories' => {'categories': []},
+          _ => <String, Object>{},
+        };
+        return httpResponse(response);
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(
+          api: api,
+          onSignOut: () async {},
+          themeMode: ThemeMode.system,
+          themePreferenceError: null,
+          onThemeModeChanged: (mode) async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Accounts'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Net worth'), findsOneWidget);
+  });
+
   testWidgets(
       'bottom navigation opens dashboard, accounts, transactions, and more',
       (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     var selectedTheme = ThemeMode.system;
     final api = ApiClient(
       httpClient: MockClient((request) async {
@@ -85,7 +134,7 @@ void main() {
 
     await tester.tap(find.text('Categories'));
     await tester.pumpAndSettle();
-    expect(find.text('No categories found.'), findsOneWidget);
+    expect(find.text('In and out by category'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(AppBar),
@@ -96,11 +145,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Back to More'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Settings'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('Settings'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Appearance'), findsOneWidget);

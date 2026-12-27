@@ -79,65 +79,96 @@ class _AccountsScreenState extends State<AccountsScreen> {
             ? _ScreenError(message: _errorMessage!, onRetry: _loadAccounts)
             : RefreshIndicator(
                 onRefresh: _loadAccounts,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                  children: [
-                    Text(
-                      'Accounts',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Manage where your money is and what you owe.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 18),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Net worth',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _accountCurrency.format(
-                                totalAssets - totalLiabilities,
-                              ),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Assets ${_accountCurrency.format(totalAssets)}  ·  Liabilities ${_accountCurrency.format(totalLiabilities)}',
-                            ),
-                          ],
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 800;
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                      children: [
+                        Text(
+                          'Accounts',
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    _AccountSection(
-                      title: 'Assets',
-                      subtitle: 'Money and things you own.',
-                      accounts: assets,
-                      emptyMessage: 'No asset accounts.',
-                    ),
-                    const SizedBox(height: 18),
-                    _AccountSection(
-                      title: 'Liabilities',
-                      subtitle: 'Money you owe.',
-                      accounts: liabilities,
-                      emptyMessage: 'No liabilities.',
-                    ),
-                  ],
+                        const SizedBox(height: 6),
+                        Text(
+                          'Manage where your money is and what you owe.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 18),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Net worth',
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _accountCurrency.format(
+                                    totalAssets - totalLiabilities,
+                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Assets ${_accountCurrency.format(totalAssets)}  ·  Liabilities ${_accountCurrency.format(totalLiabilities)}',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        if (isWide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _AccountSection(
+                                  title: 'Assets',
+                                  subtitle: 'Money and things you own.',
+                                  accounts: assets,
+                                  emptyMessage: 'No asset accounts.',
+                                ),
+                              ),
+                              const SizedBox(width: 24),
+                              Expanded(
+                                child: _AccountSection(
+                                  title: 'Liabilities',
+                                  subtitle: 'Money you owe.',
+                                  accounts: liabilities,
+                                  emptyMessage: 'No liabilities.',
+                                ),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          _AccountSection(
+                            title: 'Assets',
+                            subtitle: 'Money and things you own.',
+                            accounts: assets,
+                            emptyMessage: 'No asset accounts.',
+                          ),
+                          const SizedBox(height: 18),
+                          _AccountSection(
+                            title: 'Liabilities',
+                            subtitle: 'Money you owe.',
+                            accounts: liabilities,
+                            emptyMessage: 'No liabilities.',
+                          ),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               );
   }

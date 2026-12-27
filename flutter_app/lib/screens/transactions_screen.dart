@@ -270,33 +270,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       _transactionPage,
     );
     final visibleTransfers = _pageItems(transfers, _transferPage);
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddSheet,
-        icon: const Icon(Icons.add),
-        label: const Text('Add'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadTransactions,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
+    Widget transactionsSection() => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Transactions',
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'View your income, expenses and transfers.',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 18),
-            _buildFilters(context),
-            const SizedBox(height: 24),
             _SectionTitle(
               title: 'Transactions',
               count: regularTransactions.length,
@@ -320,23 +296,76 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 onPageChanged: (page) =>
                     setState(() => _transactionPage = page),
               ),
-            if (transfers.isNotEmpty) ...[
-              const SizedBox(height: 22),
-              _SectionTitle(title: 'Self transfers', count: transfers.length),
-              const SizedBox(height: 8),
-              ..._groupByDate<_TransferEntry>(
-                visibleTransfers,
-                (transfer) => transfer.sent.transactionDate,
-                _buildTransferCard,
-              ),
-              _Pagination(
-                key: const ValueKey('transfers-pagination'),
-                page: _transferPage,
-                totalPages: _totalPages(transfers.length),
-                onPageChanged: (page) => setState(() => _transferPage = page),
-              ),
-            ],
           ],
+        );
+    Widget transfersSection() => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionTitle(title: 'Self transfers', count: transfers.length),
+            const SizedBox(height: 8),
+            ..._groupByDate<_TransferEntry>(
+              visibleTransfers,
+              (transfer) => transfer.sent.transactionDate,
+              _buildTransferCard,
+            ),
+            _Pagination(
+              key: const ValueKey('transfers-pagination'),
+              page: _transferPage,
+              totalPages: _totalPages(transfers.length),
+              onPageChanged: (page) => setState(() => _transferPage = page),
+            ),
+          ],
+        );
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openAddSheet,
+        icon: const Icon(Icons.add),
+        label: const Text('Add'),
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadTransactions,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 1000 &&
+                transfers.isNotEmpty;
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
+              children: [
+                Text(
+                  'Transactions',
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'View your income, expenses and transfers.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 18),
+                _buildFilters(context),
+                const SizedBox(height: 24),
+                if (isWide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: transactionsSection()),
+                      const SizedBox(width: 24),
+                      Expanded(child: transfersSection()),
+                    ],
+                  )
+                else ...[
+                  transactionsSection(),
+                  if (transfers.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    transfersSection(),
+                  ],
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -362,173 +391,191 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   Widget _buildFilters(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _dateRange,
-                    decoration: const InputDecoration(
-                      labelText: 'Date range',
-                      isDense: true,
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'This month',
-                        child: Text('This month'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'This year',
-                        child: Text('This year'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Previous year',
-                        child: Text('Previous year'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'All time',
-                        child: Text('All time'),
-                      ),
-                      DropdownMenuItem(
-                        value: 'Custom range',
-                        child: Text('Custom range'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() {
-                        _dateRange = value;
-                        _resetPages();
-                      });
-                    },
-                  ),
-                ),
-                if (_dateRange != 'This year' ||
-                    _selectedAccount != 'all' ||
-                    _selectedCategory != 'all' ||
-                    _customStartDate.isNotEmpty ||
-                    _customEndDate.isNotEmpty)
-                  IconButton(
-                    tooltip: 'Reset filters',
-                    onPressed: () {
-                      setState(() {
-                        _dateRange = 'This year';
-                        _selectedAccount = 'all';
-                        _selectedCategory = 'all';
-                        _customStartDate = '';
-                        _customEndDate = '';
-                        _resetPages();
-                      });
-                    },
-                    icon: const Icon(Icons.restart_alt),
-                  ),
-              ],
+    Widget dateRangeFilter() => DropdownButtonFormField<String>(
+          initialValue: _dateRange,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Date range',
+            isDense: true,
+            border: OutlineInputBorder(),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'This month', child: Text('This month')),
+            DropdownMenuItem(value: 'This year', child: Text('This year')),
+            DropdownMenuItem(
+              value: 'Previous year',
+              child: Text('Previous year'),
             ),
-            if (_dateRange == 'Custom range') ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _pickCustomDate(isStart: true),
-                      child: Text(
-                        _customStartDate.isEmpty
-                            ? 'From date'
-                            : 'From ${_transactionDateFormat.format(DateTime.parse(_customStartDate))}',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _pickCustomDate(isStart: false),
-                      child: Text(
-                        _customEndDate.isEmpty
-                            ? 'To date'
-                            : 'To ${_transactionDateFormat.format(DateTime.parse(_customEndDate))}',
-                      ),
-                    ),
-                  ),
-                ],
+            DropdownMenuItem(value: 'All time', child: Text('All time')),
+            DropdownMenuItem(value: 'Custom range', child: Text('Custom range')),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() {
+              _dateRange = value;
+              _resetPages();
+            });
+          },
+        );
+
+    Widget accountFilter() => DropdownButtonFormField<String>(
+          initialValue: _selectedAccount,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Account',
+            isDense: true,
+            border: OutlineInputBorder(),
+          ),
+          items: [
+            const DropdownMenuItem(value: 'all', child: Text('All accounts')),
+            ..._accounts.map(
+              (account) => DropdownMenuItem(
+                value: account.id,
+                child: Text(account.name, overflow: TextOverflow.ellipsis),
               ),
-              if (_customStartDate.isNotEmpty &&
-                  _customEndDate.isNotEmpty &&
-                  _customStartDate.compareTo(_customEndDate) > 0)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'The start date cannot be after the end date.',
-                      style: TextStyle(color: Colors.red),
-                    ),
-                  ),
-                ),
-            ],
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedAccount,
-              decoration: const InputDecoration(
-                labelText: 'Account',
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                const DropdownMenuItem(
-                    value: 'all', child: Text('All accounts')),
-                ..._accounts.map(
-                  (account) => DropdownMenuItem(
-                    value: account.id,
-                    child: Text(account.name, overflow: TextOverflow.ellipsis),
-                  ),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    _selectedAccount = value;
-                    _resetPages();
-                  });
-                }
-              },
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedCategory,
-              decoration: const InputDecoration(
-                labelText: 'Category',
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                const DropdownMenuItem(
-                  value: 'all',
-                  child: Text('All categories'),
-                ),
-                ..._categories.map(
-                  (category) => DropdownMenuItem(
-                    value: category.id,
-                    child: Text(category.name, overflow: TextOverflow.ellipsis),
-                  ),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    _selectedCategory = value;
-                    _resetPages();
-                  });
-                }
-              },
             ),
           ],
-        ),
-      ),
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() {
+              _selectedAccount = value;
+              _resetPages();
+            });
+          },
+        );
+
+    Widget categoryFilter() => DropdownButtonFormField<String>(
+          initialValue: _selectedCategory,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'Category',
+            isDense: true,
+            border: OutlineInputBorder(),
+          ),
+          items: [
+            const DropdownMenuItem(
+              value: 'all',
+              child: Text('All categories'),
+            ),
+            ..._categories.map(
+              (category) => DropdownMenuItem(
+                value: category.id,
+                child: Text(category.name, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            setState(() {
+              _selectedCategory = value;
+              _resetPages();
+            });
+          },
+        );
+
+    final hasFilters = _dateRange != 'This year' ||
+        _selectedAccount != 'all' ||
+        _selectedCategory != 'all' ||
+        _customStartDate.isNotEmpty ||
+        _customEndDate.isNotEmpty;
+    void resetFilters() {
+      setState(() {
+        _dateRange = 'This year';
+        _selectedAccount = 'all';
+        _selectedCategory = 'all';
+        _customStartDate = '';
+        _customEndDate = '';
+        _resetPages();
+      });
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 900;
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                if (isWide)
+                  Row(
+                    children: [
+                      Expanded(child: dateRangeFilter()),
+                      const SizedBox(width: 12),
+                      Expanded(child: accountFilter()),
+                      const SizedBox(width: 12),
+                      Expanded(child: categoryFilter()),
+                      if (hasFilters)
+                        IconButton(
+                          tooltip: 'Reset filters',
+                          onPressed: resetFilters,
+                          icon: const Icon(Icons.restart_alt),
+                        ),
+                    ],
+                  )
+                else ...[
+                  Row(
+                    children: [
+                      Expanded(child: dateRangeFilter()),
+                      if (hasFilters)
+                        IconButton(
+                          tooltip: 'Reset filters',
+                          onPressed: resetFilters,
+                          icon: const Icon(Icons.restart_alt),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  accountFilter(),
+                  const SizedBox(height: 10),
+                  categoryFilter(),
+                ],
+                if (_dateRange == 'Custom range') ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _pickCustomDate(isStart: true),
+                          child: Text(
+                            _customStartDate.isEmpty
+                                ? 'From date'
+                                : 'From ${_transactionDateFormat.format(DateTime.parse(_customStartDate))}',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => _pickCustomDate(isStart: false),
+                          child: Text(
+                            _customEndDate.isEmpty
+                                ? 'To date'
+                                : 'To ${_transactionDateFormat.format(DateTime.parse(_customEndDate))}',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_customStartDate.isNotEmpty &&
+                      _customEndDate.isNotEmpty &&
+                      _customStartDate.compareTo(_customEndDate) > 0)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'The start date cannot be after the end date.',
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

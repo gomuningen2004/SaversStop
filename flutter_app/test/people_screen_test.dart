@@ -6,6 +6,7 @@ import 'package:flutter_app/api/api_client.dart';
 import 'package:flutter_app/screens/more_feature_screens.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:intl/intl.dart';
 
 void main() {
   testWidgets('accepts a payment matching the rounded outstanding balance',
@@ -187,7 +188,7 @@ void main() {
       {
         'person_id': 'person-1',
         'amount': 10,
-        'type': 'owed_to_me',
+        'type': 'i_owe',
         'interaction_date': '2026-01-03T00:00:00',
         'created_at': '2026-01-01T00:00:00',
         'reason': 'Earlier creation',
@@ -195,7 +196,7 @@ void main() {
       {
         'person_id': 'person-1',
         'amount': 10,
-        'type': 'owed_to_me',
+        'type': 'payment_received',
         'interaction_date': '2026-01-03T00:00:00',
         'created_at': '2026-01-02T00:00:00',
         'reason': 'Later creation',
@@ -228,5 +229,33 @@ void main() {
         tester.getTopLeft(find.text('Older interaction')).dy;
     expect(laterCreationY, lessThan(earlierCreationY));
     expect(earlierCreationY, lessThan(olderInteractionY));
+    expect(find.byIcon(Icons.payments_outlined), findsOneWidget);
+    final sendingIcon = tester.widget<Icon>(find.byIcon(Icons.call_made));
+    final receivingIcon =
+        tester.widget<Icon>(find.byIcon(Icons.call_received));
+    expect(sendingIcon.color, Colors.red);
+    expect(receivingIcon.color, Colors.green);
+    expect(
+      find.text(DateFormat.yMMMd().format(DateTime(2026, 1, 3))),
+      findsNWidgets(2),
+    );
+    expect(
+      find.text(DateFormat.yMMMd().format(DateTime(2026, 1, 2))),
+      findsOneWidget,
+    );
+    final paymentTile = find.ancestor(
+      of: find.text('Later creation'),
+      matching: find.byType(ListTile),
+    );
+    expect(
+      find.descendant(
+        of: paymentTile,
+        matching: find.text('₹10.00'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('_owe'), findsNothing);
+    expect(find.textContaining('payment_received'), findsNothing);
+    expect(find.textContaining('T00:00:00'), findsNothing);
   });
 }
